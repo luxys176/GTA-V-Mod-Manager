@@ -35,8 +35,11 @@ int main()
 
             if (controller.confirm())
             {
-                ui.confirm();
-                if (ui.getCurrentPage() == 3)
+                if (ui.getCurrentPage() != ui.getSelectedItem())
+                {
+                    ui.confirm();
+                }
+                else if (ui.getCurrentPage() == 3)
                 {
                     operationStatus = installerStatusText(installVelora(config.getTitleID()));
                 }
