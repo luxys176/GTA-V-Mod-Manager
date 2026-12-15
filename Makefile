@@ -31,9 +31,16 @@ SOURCES := \
     src/ui.cpp \
     src/config.cpp
 
-OBJECTS := $(patsubst src/%.cpp,$(BUILD)/%.o,$(SOURCES)) \
+MINIZ_OBJECTS := \
+    $(BUILD)/miniz.o \
+    $(BUILD)/miniz_tdef.o \
+    $(BUILD)/miniz_tinfl.o \
+    $(BUILD)/miniz_zip.o
+
+OBJECTS := \
+    $(patsubst src/%.cpp,$(BUILD)/%.o,$(SOURCES)) \
     $(BUILD)/embedded_assets.o \
-    $(BUILD)/miniz.o
+    $(MINIZ_OBJECTS)
 
 CXXFLAGS := --target=x86_64-pc-freebsd12-elf \
     -fPIC -funwind-tables -c \
@@ -73,6 +80,15 @@ $(BUILD)/embedded_assets.o: $(BUILD)/embedded_assets.cpp
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 $(BUILD)/miniz.o: src/third_party/miniz.c | $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $<
+
+$(BUILD)/miniz_tdef.o: src/third_party/miniz_tdef.c | $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $<
+
+$(BUILD)/miniz_tinfl.o: src/third_party/miniz_tinfl.c | $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $<
+
+$(BUILD)/miniz_zip.o: src/third_party/miniz_zip.c | $(BUILD)
 	$(CC) $(CFLAGS) -o $@ $<
 
 eboot.bin: $(OBJECTS)
