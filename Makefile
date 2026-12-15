@@ -44,7 +44,7 @@ OBJECTS := \
     $(BUILD)/embedded_assets.o
 
 COMMON_FLAGS := --target=x86_64-pc-freebsd12-elf \
-    -fPIC -funwind-tables \
+    -fPIC -funwind-tables -D_POSIX_C_SOURCE=200809L \
     -isysroot $(TOOLCHAIN) \
     -isystem $(TOOLCHAIN)/include \
     -isystem $(TOOLCHAIN)/include/c++/v1 \
