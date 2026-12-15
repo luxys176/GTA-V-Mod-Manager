@@ -8,9 +8,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_executable(GTAVModManager
     src/main.cpp
-    src/config.cpp
+    src/renderer.cpp
+    src/graphics.cpp
     src/controller.cpp
     src/ui.cpp
+    src/config.cpp
 )
 
 target_include_directories(GTAVModManager PRIVATE src)
