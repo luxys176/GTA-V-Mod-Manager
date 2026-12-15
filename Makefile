@@ -24,7 +24,9 @@ endif
 SOURCES := \
     src/main.cpp \
     src/renderer.cpp \
-    src/graphics.cpp
+    src/graphics.cpp \
+    src/controller.cpp \
+    src/ui.cpp
 
 OBJECTS := $(patsubst src/%.cpp,$(BUILD)/%.o,$(SOURCES))
 
@@ -34,7 +36,8 @@ CXXFLAGS := --target=x86_64-pc-freebsd12-elf \
     -isystem $(TOOLCHAIN)/include \
     -isystem $(TOOLCHAIN)/include/c++/v1
 
-LIBS := -lc -lkernel -lc++ -lSceVideoOut
+LIBS := -lc -lkernel -lc++ -lSceVideoOut \
+    -lScePad -lSceUserService
 
 LDFLAGS := -m elf_x86_64 -pie \
     --script $(TOOLCHAIN)/link.x \
