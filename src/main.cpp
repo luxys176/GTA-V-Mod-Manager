@@ -3,6 +3,7 @@
 #include "controller.h"
 #include "ui.h"
 #include "config.h"
+#include "installer_core.h"
 
 int main()
 {
@@ -14,6 +15,7 @@ int main()
     ui.initialize();
 
     bool saveStatus = config.load();
+    std::string operationStatus;
 
     if (!controller.initialize())
         return 1;
@@ -32,7 +34,17 @@ int main()
                 ui.moveDown();
 
             if (controller.confirm())
+            {
                 ui.confirm();
+                if (ui.getCurrentPage() == 3)
+                {
+                    operationStatus = installerStatusText(installVelora(config.getTitleID()));
+                }
+                else if (ui.getCurrentPage() == 2)
+                {
+                    operationStatus = installerStatusText(uninstallVelora(config.getTitleID()));
+                }
+            }
 
             if (controller.back())
                 ui.back();
@@ -57,7 +69,8 @@ int main()
             ui.getSelectedItem(),
             ui.getCurrentPage(),
             config,
-            saveStatus
+            saveStatus,
+            operationStatus
         );
     }
 
