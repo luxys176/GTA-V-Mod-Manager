@@ -4,6 +4,7 @@
 
 #include "graphics.h"
 #include "config.h"
+#include <string>
 
 class Renderer
 {
@@ -20,7 +21,8 @@ public:
         int selectedItem,
         int currentPage,
         const Config& config,
-        bool saveStatus
+        bool saveStatus,
+        const std::string& operationStatus
     );
 
     void shutdown();
