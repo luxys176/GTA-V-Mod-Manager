@@ -22,7 +22,7 @@ jobs:
       - name: Baixar OpenOrbis Toolchain
         run: |
           mkdir -p "$RUNNER_TEMP/openorbis"
-          curl -L \
+          curl -fL \
             "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz" \
             -o "$RUNNER_TEMP/openorbis.tar.gz"
           tar -xzf "$RUNNER_TEMP/openorbis.tar.gz" \
@@ -37,14 +37,13 @@ jobs:
       - name: Baixar biblioteca miniz
         run: |
           mkdir -p src/third_party
-          curl -fL \
-            "https://raw.githubusercontent.com/richgel999/miniz/3.1.2/miniz.c" \
-            -o src/third_party/miniz.c
-          curl -fL \
-            "https://raw.githubusercontent.com/richgel999/miniz/3.1.2/miniz.h" \
-            -o src/third_party/miniz.h
+          BASE="https://raw.githubusercontent.com/richgel999/miniz/3.1.2"
+          curl -fL "$BASE/miniz.c" -o src/third_party/miniz.c
+          curl -fL "$BASE/miniz.h" -o src/third_party/miniz.h
+          curl -fL "$BASE/miniz_export.h" -o src/third_party/miniz_export.h
           test -s src/third_party/miniz.c
           test -s src/third_party/miniz.h
+          test -s src/third_party/miniz_export.h
 
       - name: Compilar projeto
         run: |
