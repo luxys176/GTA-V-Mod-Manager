@@ -25,24 +25,43 @@ jobs:
           curl -fL \
             "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz" \
             -o "$RUNNER_TEMP/openorbis.tar.gz"
+
           tar -xzf "$RUNNER_TEMP/openorbis.tar.gz" \
             -C "$RUNNER_TEMP/openorbis"
+
           TOOLCHAIN_DIR="$(find "$RUNNER_TEMP/openorbis" -name link.x -print -quit | xargs dirname)"
+
           if [ -z "$TOOLCHAIN_DIR" ]; then
             echo "OpenOrbis toolchain nao encontrada"
             exit 1
           fi
+
           echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN_DIR" >> "$GITHUB_ENV"
 
       - name: Baixar biblioteca miniz
         run: |
           mkdir -p src/third_party
+
           BASE="https://raw.githubusercontent.com/richgel999/miniz/3.1.2"
-          curl -fL "$BASE/miniz.c" -o src/third_party/miniz.c
-          curl -fL "$BASE/miniz.h" -o src/third_party/miniz.h
-          curl -fL "$BASE/miniz_export.h" -o src/third_party/miniz_export.h
-          test -s src/third_party/miniz.c
-          test -s src/third_party/miniz.h
+
+          FILES="miniz.c miniz_tdef.c miniz_tinfl.c miniz_zip.c miniz.h miniz_common.h miniz_tdef.h miniz_tinfl.h miniz_zip.h"
+
+          for FILE in $FILES; do
+            curl -fL "$BASE/$FILE" -o "src/third_party/$FILE"
+            test -s "src/third_party/$FILE"
+          done
+
+          cat > src/third_party/miniz_export.h <<'EOF'
+          #ifndef MINIZ_EXPORT_H
+          #define MINIZ_EXPORT_H
+
+          #ifndef MINIZ_EXPORT
+          #define MINIZ_EXPORT
+          #endif
+
+          #endif
+          EOF
+
           test -s src/third_party/miniz_export.h
 
       - name: Compilar projeto
