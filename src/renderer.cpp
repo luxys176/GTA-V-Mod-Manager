@@ -116,7 +116,9 @@ void Renderer::draw(
             scene->DrawText(440, 560, "TITLE ID:", 4, MUTED);
             scene->DrawText(
                 700, 560,
-                config.getTitleID().empty() ? "NAO DEFINIDO" : config.getTitleID().c_str(),
+                config.getTitleID().empty()
+                    ? "NAO DEFINIDO"
+                    : config.getTitleID().c_str(),
                 4,
                 config.getTitleID().empty() ? RED : GREEN
             );
@@ -144,14 +146,18 @@ void Renderer::draw(
 
             scene->DrawText(
                 440, 390,
-                config.region == GameRegion::USA ? "> CUSA00419 - USA" : "CUSA00419 - USA",
+                config.region == GameRegion::USA
+                    ? "> CUSA00419 - USA"
+                    : "CUSA00419 - USA",
                 4,
                 config.region == GameRegion::USA ? GREEN : WHITE
             );
 
             scene->DrawText(
                 440, 470,
-                config.region == GameRegion::EUR ? "> CUSA00411 - EUR" : "CUSA00411 - EUR",
+                config.region == GameRegion::EUR
+                    ? "> CUSA00411 - EUR"
+                    : "CUSA00411 - EUR",
                 4,
                 config.region == GameRegion::EUR ? GREEN : WHITE
             );
@@ -161,9 +167,15 @@ void Renderer::draw(
 
             scene->DrawText(
                 440, 730,
-                saveStatus ? "CONFIGURACAO SALVA" : "ERRO AO SALVAR CONFIGURACAO",
+                config.region == GameRegion::UNKNOWN
+                    ? "ESCOLHA UMA REGIAO"
+                    : (saveStatus
+                        ? "CONFIGURACAO SALVA"
+                        : "ERRO AO SALVAR CONFIGURACAO"),
                 3,
-                saveStatus ? GREEN : RED
+                config.region == GameRegion::UNKNOWN
+                    ? MUTED
+                    : (saveStatus ? GREEN : RED)
             );
             break;
 
