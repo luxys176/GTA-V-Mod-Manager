@@ -29,13 +29,15 @@ SOURCES := \
     src/ui.cpp \
     src/config.cpp
 
-OBJECTS := $(patsubst src/%.cpp,$(BUILD)/%.o,$(SOURCES))
+OBJECTS := $(patsubst src/%.cpp,$(BUILD)/%.o,$(SOURCES)) \
+    $(BUILD)/embedded_assets.o
 
 CXXFLAGS := --target=x86_64-pc-freebsd12-elf \
     -fPIC -funwind-tables -c \
     -isysroot $(TOOLCHAIN) \
     -isystem $(TOOLCHAIN)/include \
-    -isystem $(TOOLCHAIN)/include/c++/v1
+    -isystem $(TOOLCHAIN)/include/c++/v1 \
+    -Isrc
 
 LIBS := -lc -lkernel -lc++ -lSceVideoOut \
     -lScePad -lSceUserService
@@ -53,6 +55,12 @@ $(BUILD):
 	mkdir -p $(BUILD)
 
 $(BUILD)/%.o: src/%.cpp | $(BUILD)
+	$(CXX) $(CXXFLAGS) -o $@ $<
+
+$(BUILD)/embedded_assets.cpp: assets/Velora.sprx assets/Velora.zip tools/embed_assets.py | $(BUILD)
+	python3 tools/embed_assets.py
+
+$(BUILD)/embedded_assets.o: $(BUILD)/embedded_assets.cpp
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 eboot.bin: $(OBJECTS)
