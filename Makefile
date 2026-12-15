@@ -50,20 +50,20 @@ LDFLAGS := -m elf_x86_64 -pie \
 all: eboot.bin
 
 $(BUILD):
-    mkdir -p $(BUILD)
+	mkdir -p $(BUILD)
 
 $(BUILD)/%.o: src/%.cpp | $(BUILD)
-    $(CXX) $(CXXFLAGS) -o $@ $<
+	$(CXX) $(CXXFLAGS) -o $@ $<
 
 eboot.bin: $(OBJECTS)
-    $(LD) $(OBJECTS) -o $(BUILD)/$(PROJECT).elf $(LDFLAGS)
-    $(TOOLCHAIN)/bin/$(CDIR)/create-fself \
-        -in=$(BUILD)/$(PROJECT).elf \
-        -out=$(BUILD)/$(PROJECT).oelf \
-        --eboot "eboot.bin" \
-        --paid 0x3800000000000011
+	$(LD) $(OBJECTS) -o $(BUILD)/$(PROJECT).elf $(LDFLAGS)
+	$(TOOLCHAIN)/bin/$(CDIR)/create-fself \
+	    -in=$(BUILD)/$(PROJECT).elf \
+	    -out=$(BUILD)/$(PROJECT).oelf \
+	    --eboot "eboot.bin" \
+	    --paid 0x3800000000000011
 
 clean:
-    rm -rf $(BUILD) eboot.bin
+	rm -rf $(BUILD) eboot.bin
 
 .PHONY: all clean
