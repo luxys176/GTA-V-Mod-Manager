@@ -44,14 +44,14 @@ OBJECTS := \
     $(BUILD)/embedded_assets.o
 
 COMMON_FLAGS := --target=x86_64-pc-freebsd12-elf \
-    -fPIC -funwind-tables -D_POSIX_C_SOURCE=200809L \
+    -fPIC -funwind-tables -D_POSIX_C_SOURCE=200809L -DNDEBUG -DMINIZ_NO_STDIO -DMINIZ_NO_TIME \
     -isysroot $(TOOLCHAIN) \
     -isystem $(TOOLCHAIN)/include \
     -isystem $(TOOLCHAIN)/include/c++/v1 \
     -Isrc -Isrc/third_party
 
 CXXFLAGS := $(COMMON_FLAGS) -std=c++17 -c
-CFLAGS := $(COMMON_FLAGS) -std=c11 -DNDEBUG -DMINIZ_NO_STDIO -DMINIZ_NO_TIME -c
+CFLAGS := $(COMMON_FLAGS) -std=c11 -c
 
 LIBS := -lc -lkernel -lc++ -lSceVideoOut \
     -lScePad -lSceUserService
