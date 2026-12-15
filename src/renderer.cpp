@@ -1,4 +1,3 @@
-
 #include "renderer.h"
 
 static const Color WHITE = {240, 242, 248};
@@ -6,12 +5,14 @@ static const Color MUTED = {135, 143, 158};
 static const Color BLUE = {35, 115, 240};
 static const Color GREEN = {70, 200, 130};
 static const Color RED = {220, 85, 85};
+static const Color PANEL = {30, 33, 42};
+static const Color TILE = {39, 43, 54};
 
 static const char* menuNames[6] =
 {
     "INICIO",
     "GTA V",
-    "MODS",
+    "BIBLIOTECA",
     "INSTALAR MODS",
     "CONFIGURACOES",
     "SOBRE"
@@ -54,145 +55,184 @@ void Renderer::draw(
     if (currentPage < 0 || currentPage > 5)
         currentPage = 0;
 
-    scene->FrameBufferFill({18, 19, 24});
+    scene->FrameBufferFill({17, 19, 25});
 
-    // CABECALHO
-    scene->DrawRectangle(0, 0, 1920, 90, {25, 27, 34});
-    scene->DrawText(40, 27, "GTA V MOD MANAGER", 6, WHITE);
-    scene->DrawText(1570, 35, "GOLDHEN", 4, GREEN);
+    // BARRA SUPERIOR
+    scene->DrawRectangle(0, 0, 1920, 92, {24, 27, 35});
+    scene->DrawRectangle(0, 89, 1920, 3, {43, 48, 60});
+    scene->DrawText(42, 25, "GTA V MOD MANAGER", 6, WHITE);
+    scene->DrawText(42, 62, "GERENCIADOR DE MODIFICACOES", 2, MUTED);
+    scene->DrawText(1635, 35, "GOLDHEN", 4, GREEN);
 
     // MENU LATERAL
-    scene->DrawRectangle(0, 90, 340, 990, {22, 24, 30});
-    scene->DrawRectangle(338, 90, 2, 990, {45, 48, 58});
-    scene->DrawText(35, 115, "MENU PRINCIPAL", 3, MUTED);
+    scene->DrawRectangle(0, 92, 340, 988, {22, 24, 31});
+    scene->DrawRectangle(338, 92, 2, 988, {43, 48, 60});
+    scene->DrawText(34, 125, "MENU", 3, MUTED);
 
     for (int i = 0; i < 6; i++)
     {
-        int y = 165 + i * 90;
+        int y = 178 + i * 88;
 
         if (i == selectedItem)
         {
-            scene->DrawRectangle(
-                18, y - 12, 304, 64, {30, 90, 180}
-            );
-
-            scene->DrawRectangle(
-                18, y - 12, 5, 64, BLUE
-            );
+            scene->DrawRectangle(16, y - 13, 306, 62, {31, 75, 139});
+            scene->DrawRectangle(16, y - 13, 5, 62, BLUE);
         }
 
         scene->DrawText(
-            40,
-            y + 8,
-            menuNames[i],
-            4,
+            39, y + 7, menuNames[i], 3,
             i == selectedItem ? WHITE : MUTED
         );
     }
 
-    // PAINEL PRINCIPAL
-    scene->DrawRectangle(390, 135, 1480, 815, {30, 33, 42});
-    scene->DrawRectangle(390, 135, 8, 815, BLUE);
+    // AREA PRINCIPAL
+    scene->DrawRectangle(378, 125, 1500, 825, PANEL);
 
     switch (currentPage)
     {
         case 0:
-            scene->DrawText(440, 185, "BEM VINDO", 8, WHITE);
-            scene->DrawText(440, 290, "GERENCIADOR DE MODS PARA GTA V", 4, MUTED);
-            scene->DrawText(440, 370, "CONTROLE SEUS MODS DIRETAMENTE NO PS4", 4, WHITE);
+            scene->DrawText(430, 170, "BEM-VINDO", 7, WHITE);
+            scene->DrawText(430, 245, "Sua biblioteca de modificacoes para GTA V.", 3, MUTED);
 
-            scene->DrawText(440, 500, "JOGO", 4, MUTED);
-            scene->DrawText(440, 560, "GRAND THEFT AUTO V", 6, WHITE);
+            scene->DrawText(430, 350, "MOD DISPONIVEL", 3, MUTED);
+            scene->DrawRectangle(430, 395, 390, 390, TILE);
+            scene->DrawRectangle(430, 395, 390, 8, GREEN);
+            scene->DrawText(470, 465, "VELORA", 7, GREEN);
+            scene->DrawText(470, 535, "MOD MENU", 3, WHITE);
+            scene->DrawText(470, 650, "1 MOD NA BIBLIOTECA", 2, MUTED);
 
-            scene->DrawText(440, 680, "MOD DISPONIVEL", 4, MUTED);
-            scene->DrawText(440, 740, "VELORA", 6, GREEN);
+            scene->DrawText(900, 410, "ATALHO", 3, MUTED);
+            scene->DrawText(900, 475, "Abra BIBLIOTECA para gerenciar", 3, WHITE);
+            scene->DrawText(900, 525, "ou INSTALAR MODS para instalar.", 3, WHITE);
             break;
 
         case 1:
-            scene->DrawText(440, 185, "GTA V", 8, WHITE);
-            scene->DrawText(440, 300, "INFORMACOES DO JOGO", 4, MUTED);
-            scene->DrawText(440, 390, "PLATAFORMA: PLAYSTATION 4", 4, WHITE);
-            scene->DrawText(440, 480, "REGIAO:", 4, MUTED);
-            scene->DrawText(700, 480, config.getRegionName().c_str(), 4, WHITE);
-            scene->DrawText(440, 560, "TITLE ID:", 4, MUTED);
+            scene->DrawText(430, 170, "GRAND THEFT AUTO V", 7, WHITE);
+            scene->DrawText(430, 270, "INFORMACOES DO JOGO", 3, MUTED);
+            scene->DrawText(430, 350, "PLATAFORMA: PLAYSTATION 4", 4, WHITE);
+            scene->DrawText(430, 445, "REGIAO:", 3, MUTED);
+            scene->DrawText(700, 445, config.getRegionName().c_str(), 4, WHITE);
+            scene->DrawText(430, 525, "TITLE ID:", 3, MUTED);
             scene->DrawText(
-                700, 560,
-                config.getTitleID().empty()
-                    ? "NAO DEFINIDO"
-                    : config.getTitleID().c_str(),
+                700, 525,
+                config.getTitleID().empty() ? "NAO DEFINIDO" : config.getTitleID().c_str(),
                 4,
                 config.getTitleID().empty() ? RED : GREEN
             );
+            scene->DrawText(430, 680, "A regiao selecionada define onde o plugin sera registrado.", 3, MUTED);
             break;
 
         case 2:
-            scene->DrawText(440, 185, "GERENCIAR MODS", 7, WHITE);
-            scene->DrawText(440, 300, "MOD DISPONIVEL", 4, MUTED);
-            scene->DrawText(440, 390, "VELORA", 7, GREEN);
-            scene->DrawText(440, 500, "X - DESINSTALAR VELORA", 4, WHITE);
-            scene->DrawText(440, 610, operationStatus.empty() ? "STATUS: NAO VERIFICADO" : operationStatus.c_str(), 3, operationStatus.empty() ? RED : GREEN);
+            // BIBLIOTECA EM GRADE, COM OS MODS COMO ITENS CENTRAIS
+            scene->DrawText(425, 158, "BIBLIOTECA DE MODS", 6, WHITE);
+            scene->DrawText(425, 210, "Selecione um mod para ver as opcoes disponiveis.", 3, MUTED);
+
+            // Cartao do mod
+            scene->DrawRectangle(430, 285, 390, 500, {20, 23, 30});
+            scene->DrawRectangle(430, 285, 390, 9, GREEN);
+            scene->DrawRectangle(452, 310, 346, 270, {49, 58, 74});
+            scene->DrawRectangle(452, 310, 346, 4, BLUE);
+            scene->DrawText(490, 385, "VELORA", 8, WHITE);
+            scene->DrawText(490, 455, "GTA V", 4, GREEN);
+            scene->DrawText(490, 525, "MOD MENU", 3, MUTED);
+            scene->DrawText(470, 625, "VELORA", 5, WHITE);
+            scene->DrawText(470, 685, "Pacote disponivel", 3, GREEN);
+            scene->DrawText(470, 740, "X - DESINSTALAR", 3, WHITE);
+
+            // Painel de detalhes
+            scene->DrawRectangle(870, 285, 900, 500, TILE);
+            scene->DrawText(920, 335, "DETALHES DO MOD", 3, MUTED);
+            scene->DrawText(920, 405, "VELORA", 6, WHITE);
+            scene->DrawText(920, 475, "Modificacao para GTA V no PS4.", 3, MUTED);
+            scene->DrawText(920, 555, "ARQUIVOS", 3, MUTED);
+            scene->DrawText(920, 605, "Plugin SPRX + arquivos de dados", 3, WHITE);
+            scene->DrawText(920, 685, "OPERACAO", 3, MUTED);
+            scene->DrawText(
+                920, 735,
+                operationStatus.empty() ? "Aguardando comando" : operationStatus.c_str(),
+                3,
+                operationStatus.empty() ? WHITE : GREEN
+            );
             break;
 
         case 3:
-            scene->DrawText(440, 185, "INSTALAR MODS", 7, WHITE);
-            scene->DrawText(440, 300, "MOD DISPONIVEL", 4, MUTED);
-            scene->DrawText(440, 390, "VELORA", 7, GREEN);
-            scene->DrawText(440, 500, "X - INSTALAR VELORA", 4, WHITE);
-            scene->DrawText(440, 610, operationStatus.empty() ? "PRONTO PARA INSTALAR" : operationStatus.c_str(), 3, operationStatus.empty() ? MUTED : GREEN);
+            scene->DrawText(425, 158, "INSTALAR MODS", 6, WHITE);
+            scene->DrawText(425, 210, "Escolha um pacote da lista para instalar.", 3, MUTED);
+
+            scene->DrawRectangle(430, 285, 390, 500, {20, 23, 30});
+            scene->DrawRectangle(430, 285, 390, 9, BLUE);
+            scene->DrawRectangle(452, 310, 346, 270, {49, 58, 74});
+            scene->DrawRectangle(452, 310, 346, 4, BLUE);
+            scene->DrawText(490, 385, "VELORA", 8, WHITE);
+            scene->DrawText(490, 455, "GTA V", 4, GREEN);
+            scene->DrawText(490, 525, "MOD MENU", 3, MUTED);
+            scene->DrawText(470, 625, "VELORA", 5, WHITE);
+            scene->DrawText(470, 685, "Pronto para instalar", 3, GREEN);
+            scene->DrawText(470, 740, "X - INSTALAR", 3, WHITE);
+
+            scene->DrawRectangle(870, 285, 900, 500, TILE);
+            scene->DrawText(920, 335, "INSTALACAO", 3, MUTED);
+            scene->DrawText(920, 405, "VELORA", 6, WHITE);
+            scene->DrawText(920, 475, "Os arquivos do mod ja estao incluidos", 3, WHITE);
+            scene->DrawText(920, 520, "no aplicativo. Nao precisa manter o USB", 3, WHITE);
+            scene->DrawText(920, 565, "conectado durante a instalacao.", 3, WHITE);
+            scene->DrawText(920, 665, "STATUS", 3, MUTED);
+            scene->DrawText(
+                920, 725,
+                operationStatus.empty() ? "Aguardando comando" : operationStatus.c_str(),
+                3,
+                operationStatus.empty() ? WHITE : GREEN
+            );
             break;
 
         case 4:
-            scene->DrawText(440, 185, "CONFIGURACOES", 7, WHITE);
-            scene->DrawText(440, 300, "REGIAO DO GTA V", 4, MUTED);
+            scene->DrawText(430, 170, "CONFIGURACOES", 7, WHITE);
+            scene->DrawText(430, 270, "REGIAO DO GTA V", 3, MUTED);
 
+            scene->DrawRectangle(
+                430, 335, 560, 76,
+                config.region == GameRegion::USA ? {31, 75, 139} : TILE
+            );
             scene->DrawText(
-                440, 390,
-                config.region == GameRegion::USA
-                    ? "> CUSA00419 - USA"
-                    : "CUSA00419 - USA",
-                4,
+                465, 360, "CUSA00419 - USA", 4,
                 config.region == GameRegion::USA ? GREEN : WHITE
             );
 
+            scene->DrawRectangle(
+                430, 435, 560, 76,
+                config.region == GameRegion::EUR ? {31, 75, 139} : TILE
+            );
             scene->DrawText(
-                440, 470,
-                config.region == GameRegion::EUR
-                    ? "> CUSA00411 - EUR"
-                    : "CUSA00411 - EUR",
-                4,
+                465, 460, "CUSA00411 - EUR", 4,
                 config.region == GameRegion::EUR ? GREEN : WHITE
             );
 
-            scene->DrawText(440, 590, "ESQUERDA: USA", 3, MUTED);
-            scene->DrawText(440, 640, "DIREITA: EUR", 3, MUTED);
-
+            scene->DrawText(430, 590, "ESQUERDA: USA", 3, MUTED);
+            scene->DrawText(430, 640, "DIREITA: EUR", 3, MUTED);
             scene->DrawText(
-                440, 730,
+                430, 730,
                 config.region == GameRegion::UNKNOWN
                     ? "ESCOLHA UMA REGIAO"
-                    : (saveStatus
-                        ? "CONFIGURACAO SALVA"
-                        : "ERRO AO SALVAR CONFIGURACAO"),
+                    : (saveStatus ? "CONFIGURACAO SALVA" : "ERRO AO SALVAR CONFIGURACAO"),
                 3,
-                config.region == GameRegion::UNKNOWN
-                    ? MUTED
-                    : (saveStatus ? GREEN : RED)
+                config.region == GameRegion::UNKNOWN ? MUTED : (saveStatus ? GREEN : RED)
             );
             break;
 
         case 5:
-            scene->DrawText(440, 185, "SOBRE", 8, WHITE);
-            scene->DrawText(440, 300, "GTA V MOD MANAGER", 5, WHITE);
-            scene->DrawText(440, 390, "VERSAO 1.00", 4, MUTED);
-            scene->DrawText(440, 480, "DESENVOLVIDO PARA PS4", 4, MUTED);
-            scene->DrawText(440, 570, "REQUER GOLDHEN", 4, GREEN);
+            scene->DrawText(430, 170, "SOBRE", 7, WHITE);
+            scene->DrawText(430, 300, "GTA V MOD MANAGER", 5, WHITE);
+            scene->DrawText(430, 390, "VERSAO 1.00", 3, MUTED);
+            scene->DrawText(430, 480, "DESENVOLVIDO PARA PLAYSTATION 4", 3, MUTED);
+            scene->DrawText(430, 570, "REQUER GOLDHEN", 3, GREEN);
             break;
     }
 
-    // RODAPE
-    scene->DrawRectangle(390, 970, 1480, 3, {45, 48, 58});
-    scene->DrawText(390, 1000, "X - SELECIONAR", 3, MUTED);
-    scene->DrawText(700, 1000, "O - VOLTAR", 3, MUTED);
+    // RODAPE / CONTROLES
+    scene->DrawRectangle(378, 970, 1500, 3, {43, 48, 60});
+    scene->DrawText(400, 1000, "X - SELECIONAR", 3, MUTED);
+    scene->DrawText(690, 1000, "O - VOLTAR", 3, MUTED);
+    scene->DrawText(1510, 1000, "GTA V MOD MANAGER", 2, MUTED);
 
     scene->SubmitFlip(frameID);
     scene->FrameWait(frameID);
