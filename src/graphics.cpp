@@ -1,21 +1,33 @@
 
 #include <stdlib.h>
-#include <string.h>
-#include <stdio.h>
-#include <errno.h>
-
-#include <string>
+#include <stdint.h>
+#include <stddef.h>
 
 #include "graphics.h"
-#include "log.h"
 
 Scene2D::Scene2D(int w, int h, int pixelDepth)
 {
-    this->width = w;
-    this->height = h;
-    this->depth = pixelDepth;
+    width = w;
+    height = h;
+    depth = pixelDepth;
 
-    this->frameBufferSize = this->width * this->height * this->depth;
+    video = -1;
+
+    directMemOff = 0;
+    directMemAllocationSize = 0;
+
+    videoMemSP = 0;
+    videoMem = nullptr;
+
+    frameBuffers = nullptr;
+    flipQueue = 0;
+
+    frameBufferSize = 0;
+    frameBufferCount = 0;
+    activeFrameBufferIdx = 0;
+
+    if (w > 0 && h > 0 && pixelDepth > 0)
+        frameBufferSize = w * h * pixelDepth;
 }
 
 Scene2D::~Scene2D()
@@ -25,18 +37,23 @@ Scene2D::~Scene2D()
 
 bool Scene2D::Init(size_t memSize, int numFrameBuffers)
 {
-    int rc;
+    if (width <= 0 || height <= 0 || depth != 4)
+        return false;
 
-    this->video = sceVideoOutOpen(
+    if (numFrameBuffers < 1 || frameBufferSize <= 0)
+        return false;
+
+    if (memSize < (size_t)frameBufferSize * numFrameBuffers)
+        return false;
+
+    video = sceVideoOutOpen(
         ORBIS_VIDEO_USER_MAIN,
         ORBIS_VIDEO_OUT_BUS_MAIN,
         0,
         0
     );
 
-    this->videoMem = NULL;
-
-    if (this->video < 0)
+    if (video < 0)
         return false;
 
     if (!initFlipQueue())
@@ -48,7 +65,7 @@ bool Scene2D::Init(size_t memSize, int numFrameBuffers)
     if (!allocateFrameBuffers(numFrameBuffers))
         return false;
 
-    sceVideoOutSetFlipRate(this->video, 0);
+    sceVideoOutSetFlipRate(video, 0);
 
     return true;
 }
@@ -63,49 +80,67 @@ bool Scene2D::initFlipQueue()
     if (rc < 0)
         return false;
 
-    sceVideoOutAddFlipEvent(
+    rc = sceVideoOutAddFlipEvent(
         flipQueue,
-        this->video,
+        video,
         0
     );
 
-    return true;
+    return rc >= 0;
 }
 
 bool Scene2D::allocateFrameBuffers(int num)
 {
-    this->frameBufferCount = num;
-    this->activeFrameBufferIdx = 0;
+    frameBuffers = new char*[num];
 
-    this->frameBuffers = new char*[num];
+    if (!frameBuffers)
+        return false;
 
     for (int i = 0; i < num; i++)
-        this->frameBuffers[i] = allocateDisplayMem(frameBufferSize);
+    {
+        frameBuffers[i] = allocateDisplayMem(frameBufferSize);
+
+        if (!frameBuffers[i])
+            return false;
+    }
+
+    frameBufferCount = num;
+    activeFrameBufferIdx = 0;
 
     sceVideoOutSetBufferAttribute(
-        &this->attr,
+        &attr,
         0x80000000,
         1,
         0,
-        this->width,
-        this->height,
-        this->width
+        width,
+        height,
+        width
     );
 
-    return (
-        sceVideoOutRegisterBuffers(
-            this->video,
-            0,
-            (void **)this->frameBuffers,
-            num,
-            &this->attr
-        ) == 0
-    );
+    return sceVideoOutRegisterBuffers(
+        video,
+        0,
+        (void**)frameBuffers,
+        num,
+        &attr
+    ) == 0;
 }
 
-char *Scene2D::allocateDisplayMem(size_t size)
+char* Scene2D::allocateDisplayMem(size_t size)
 {
-    char *allocatedPtr = (char *)videoMemSP;
+    if (!videoMem || !videoMemSP)
+        return nullptr;
+
+    uintptr_t start = (uintptr_t)videoMem;
+    uintptr_t current = videoMemSP;
+
+    if (current < start)
+        return nullptr;
+
+    if (current - start + size > directMemAllocationSize)
+        return nullptr;
+
+    char* allocatedPtr = (char*)videoMemSP;
 
     videoMemSP += size;
 
@@ -114,12 +149,13 @@ char *Scene2D::allocateDisplayMem(size_t size)
 
 bool Scene2D::allocateVideoMem(size_t size, int alignment)
 {
-    int rc;
+    if (alignment <= 0)
+        return false;
 
     directMemAllocationSize =
         (size + alignment - 1) / alignment * alignment;
 
-    rc = sceKernelAllocateDirectMemory(
+    int rc = sceKernelAllocateDirectMemory(
         0,
         sceKernelGetDirectMemorySize(),
         directMemAllocationSize,
@@ -129,7 +165,10 @@ bool Scene2D::allocateVideoMem(size_t size, int alignment)
     );
 
     if (rc < 0)
+    {
+        directMemAllocationSize = 0;
         return false;
+    }
 
     rc = sceKernelMapDirectMemory(
         &videoMem,
@@ -147,6 +186,9 @@ bool Scene2D::allocateVideoMem(size_t size, int alignment)
             directMemAllocationSize
         );
 
+        directMemAllocationSize = 0;
+        videoMem = nullptr;
+
         return false;
     }
 
@@ -163,12 +205,16 @@ void Scene2D::deallocateVideoMem()
             directMemOff,
             directMemAllocationSize
         );
+
+        directMemAllocationSize = 0;
     }
 
     delete[] frameBuffers;
 
     frameBuffers = nullptr;
     videoMem = nullptr;
+    videoMemSP = 0;
+    frameBufferCount = 0;
 }
 
 void Scene2D::SetActiveFrameBuffer(int index)
@@ -179,6 +225,9 @@ void Scene2D::SetActiveFrameBuffer(int index)
 
 void Scene2D::SubmitFlip(int frameID)
 {
+    if (!frameBuffers || frameBufferCount <= 0)
+        return;
+
     sceVideoOutSubmitFlip(
         video,
         activeFrameBufferIdx,
@@ -189,46 +238,54 @@ void Scene2D::SubmitFlip(int frameID)
 
 void Scene2D::FrameWait(int frameID)
 {
+    if (video < 0)
+        return;
+
     OrbisKernelEvent evt;
-    int count;
+    int count = 0;
 
     for (;;)
     {
         OrbisVideoOutFlipStatus flipStatus;
 
-        sceVideoOutGetFlipStatus(video, &flipStatus);
+        if (sceVideoOutGetFlipStatus(video, &flipStatus) < 0)
+            break;
 
         if (flipStatus.flipArg == frameID)
             break;
 
-        if (
-            sceKernelWaitEqueue(
-                flipQueue,
-                &evt,
-                1,
-                &count,
-                0
-            ) != 0
-        )
+        if (sceKernelWaitEqueue(
+            flipQueue,
+            &evt,
+            1,
+            &count,
+            0
+        ) != 0)
             break;
     }
 }
 
 void Scene2D::FrameBufferSwap()
 {
+    if (frameBufferCount <= 0)
+        return;
+
     activeFrameBufferIdx =
         (activeFrameBufferIdx + 1) % frameBufferCount;
 }
 
 void Scene2D::FrameBufferClear()
 {
-    Color blank = {255, 255, 255};
+    Color blank = {0, 0, 0};
 
     FrameBufferFill(blank);
 }
 
 void Scene2D::FrameBufferFill(Color color)
 {
+    if (!frameBuffers || frameBufferCount <= 0)
+        return;
+
     DrawRectangle(
         0,
         0,
@@ -240,21 +297,21 @@ void Scene2D::FrameBufferFill(Color color)
 
 void Scene2D::DrawPixel(int x, int y, Color color)
 {
-    if (
-        x < 0 || y < 0 ||
-        x >= width || y >= height
-    )
+    if (!frameBuffers || frameBufferCount <= 0)
         return;
 
-    int pixel = (y * width) + x;
+    if (x < 0 || y < 0 || x >= width || y >= height)
+        return;
+
+    uint32_t pixel = (uint32_t)(y * width + x);
 
     uint32_t encodedColor =
-        0x80000000 +
-        (color.r << 16) +
-        (color.g << 8) +
-        color.b;
+        0x80000000 |
+        ((uint32_t)color.r << 16) |
+        ((uint32_t)color.g << 8) |
+        (uint32_t)color.b;
 
-    ((uint32_t *)frameBuffers[activeFrameBufferIdx])[pixel] =
+    ((uint32_t*)frameBuffers[activeFrameBufferIdx])[pixel] =
         encodedColor;
 }
 
@@ -266,6 +323,9 @@ void Scene2D::DrawRectangle(
     Color color
 )
 {
+    if (w <= 0 || h <= 0)
+        return;
+
     for (int yPos = y; yPos < y + h; yPos++)
     {
         for (int xPos = x; xPos < x + w; xPos++)
