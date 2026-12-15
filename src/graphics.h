@@ -1,11 +1,11 @@
 
+#ifndef GRAPHICS_H
+#define GRAPHICS_H
+
 #include <stdint.h>
 #include <orbis/libkernel.h>
 #include <orbis/VideoOut.h>
 #include <orbis/Sysmodule.h>
-
-#ifndef GRAPHICS_H
-#define GRAPHICS_H
 
 struct Color
 {
@@ -57,6 +57,14 @@ public:
 
     void DrawPixel(int x, int y, Color color);
     void DrawRectangle(int x, int y, int w, int h, Color color);
+
+    void DrawText(
+        int x,
+        int y,
+        const char *text,
+        int scale,
+        Color color
+    );
 };
 
 #endif
