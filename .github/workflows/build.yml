@@ -1,15 +1,13 @@
-
 name: Build GTA V Mod Manager
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, feature/velora-installer]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-24.04
-
     steps:
       - name: Baixar codigo
         uses: actions/checkout@v4
@@ -17,63 +15,87 @@ jobs:
       - name: Instalar dependencias
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld make
+          sudo apt-get install -y clang lld make python3
 
       - name: Baixar OpenOrbis Toolchain
         run: |
           mkdir -p "$RUNNER_TEMP/openorbis"
-          curl -fL \
-            "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz" \
-            -o "$RUNNER_TEMP/openorbis.tar.gz"
-
-          tar -xzf "$RUNNER_TEMP/openorbis.tar.gz" \
-            -C "$RUNNER_TEMP/openorbis"
-
+          curl -fL "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz" -o "$RUNNER_TEMP/openorbis.tar.gz"
+          tar -xzf "$RUNNER_TEMP/openorbis.tar.gz" -C "$RUNNER_TEMP/openorbis"
           TOOLCHAIN_DIR="$(find "$RUNNER_TEMP/openorbis" -name link.x -print -quit | xargs dirname)"
-
-          if [ -z "$TOOLCHAIN_DIR" ]; then
-            echo "OpenOrbis toolchain nao encontrada"
-            exit 1
-          fi
-
+          test -n "$TOOLCHAIN_DIR"
           echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN_DIR" >> "$GITHUB_ENV"
 
-      - name: Baixar biblioteca miniz
+      - name: Baixar miniz 3.1.2
         run: |
           mkdir -p src/third_party
-
           BASE="https://raw.githubusercontent.com/richgel999/miniz/3.1.2"
-
           FILES="miniz.c miniz_tdef.c miniz_tinfl.c miniz_zip.c miniz.h miniz_common.h miniz_tdef.h miniz_tinfl.h miniz_zip.h"
-
           for FILE in $FILES; do
             curl -fL "$BASE/$FILE" -o "src/third_party/$FILE"
             test -s "src/third_party/$FILE"
           done
-
           cat > src/third_party/miniz_export.h <<'EOF'
           #ifndef MINIZ_EXPORT_H
           #define MINIZ_EXPORT_H
-
           #ifndef MINIZ_EXPORT
           #define MINIZ_EXPORT
           #endif
-
+          #endif
+          EOF
+          cat > src/third_party/assert.h <<'EOF'
+          #ifndef GTMM_MINIZ_ASSERT_H
+          #define GTMM_MINIZ_ASSERT_H
+          #define assert(expression) ((void)0)
           #endif
           EOF
 
-          test -s src/third_party/miniz_export.h
-
-      - name: Compilar projeto
+      - name: Compilar eboot
         run: |
           make clean
           make
+          test -s eboot.bin
 
-      - name: Salvar executavel
+      - name: Criar icone do aplicativo
+        run: |
+          mkdir -p sce_sys
+          python3 tools/make_icon.py sce_sys/icon0.png
+          file sce_sys/icon0.png
+
+      - name: Gerar param.sfo e PKG
+        run: |
+          set -eux
+          CONTENT_ID="IV0000-GTMM00001_00-GTAVMODMANAGER01"
+          PKGTOOL="$(find "$OO_PS4_TOOLCHAIN/bin" -type f -name 'PkgTool.Core' -print -quit)"
+          CREATE_GP4="$(find "$OO_PS4_TOOLCHAIN/bin" -type f -name 'create-gp4' -print -quit)"
+          test -x "$PKGTOOL"
+          test -x "$CREATE_GP4"
+
+          "$PKGTOOL" sfo_new sce_sys/param.sfo
+          "$PKGTOOL" sfo_setentry sce_sys/param.sfo APP_TYPE --type Integer --maxsize 4 --value 1
+          "$PKGTOOL" sfo_setentry sce_sys/param.sfo APP_VER --type Utf8 --maxsize 8 --value "1.00"
+          "$PKGTOOL" sfo_setentry sce_sys/param.sfo ATTRIBUTE --type Integer --maxsize 4 --value 0
+          "$PKGTOOL" sfo_setentry sce_sys/param.sfo CATEGORY --type Utf8 --maxsize 4 --value "gd"
+          "$PKGTOOL" sfo_setentry sce_sys/param.sfo CONTENT_ID --type Utf8 --maxsize 48 --value "$CONTENT_ID"
+          "$PKGTOOL" sfo_setentry sce_sys/param.sfo DOWNLOAD_DATA_SIZE --type Integer --maxsize 4 --value 0
+          "$PKGTOOL" sfo_setentry sce_sys/param.sfo SYSTEM_VER --type Integer --maxsize 4 --value 0
+          "$PKGTOOL" sfo_setentry sce_sys/param.sfo TITLE --type Utf8 --maxsize 128 --value "GTA V Mod Manager"
+          "$PKGTOOL" sfo_setentry sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value "GTMM00001"
+          "$PKGTOOL" sfo_setentry sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value "01.00"
+
+          "$CREATE_GP4" -out pkg.gp4 --content-id="$CONTENT_ID" --files "eboot.bin sce_sys/param.sfo sce_sys/icon0.png"
+          "$PKGTOOL" pkg_build pkg.gp4 .
+          find . -maxdepth 1 -type f -name '*.pkg' -size +0c
+          test "$(find . -maxdepth 1 -type f -name '*.pkg' | wc -l)" -eq 1
+
+      - name: Publicar artefatos
         uses: actions/upload-artifact@v4
         with:
-          name: GTA-V-Mod-Manager-build
+          name: GTA-V-Mod-Manager-PKG
           path: |
+            *.pkg
             eboot.bin
-            build/
-            
+            pkg.gp4
+            sce_sys/param.sfo
+            sce_sys/icon0.png
+          if-no-files-found: error
