@@ -41,7 +41,8 @@ void Renderer::draw(
     int selectedItem,
     int currentPage,
     const Config& config,
-    bool saveStatus
+    bool saveStatus,
+    const std::string& operationStatus
 )
 {
     if (!scene)
@@ -128,16 +129,16 @@ void Renderer::draw(
             scene->DrawText(440, 185, "GERENCIAR MODS", 7, WHITE);
             scene->DrawText(440, 300, "MOD DISPONIVEL", 4, MUTED);
             scene->DrawText(440, 390, "VELORA", 7, GREEN);
-            scene->DrawText(440, 500, "STATUS: AINDA NAO VERIFICADO", 4, RED);
-            scene->DrawText(440, 610, "A INSTALACAO SERA IMPLEMENTADA", 3, MUTED);
+            scene->DrawText(440, 500, "X - DESINSTALAR VELORA", 4, WHITE);
+            scene->DrawText(440, 610, operationStatus.empty() ? "STATUS: NAO VERIFICADO" : operationStatus.c_str(), 3, operationStatus.empty() ? RED : GREEN);
             break;
 
         case 3:
             scene->DrawText(440, 185, "INSTALAR MODS", 7, WHITE);
             scene->DrawText(440, 300, "MOD DISPONIVEL", 4, MUTED);
             scene->DrawText(440, 390, "VELORA", 7, GREEN);
-            scene->DrawText(440, 500, "ARQUIVOS AINDA NAO INTEGRADOS", 4, RED);
-            scene->DrawText(440, 610, "AGUARDANDO CONFIGURACAO", 4, MUTED);
+            scene->DrawText(440, 500, "X - INSTALAR VELORA", 4, WHITE);
+            scene->DrawText(440, 610, operationStatus.empty() ? "PRONTO PARA INSTALAR" : operationStatus.c_str(), 3, operationStatus.empty() ? MUTED : GREEN);
             break;
 
         case 4:
