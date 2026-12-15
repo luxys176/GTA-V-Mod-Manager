@@ -1,5 +1,9 @@
 
 #include "config.h"
+#include <cstdio>
+#include <cstring>
+
+static const char* CONFIG_PATH = "/data/GTAVModManager.cfg";
 
 Config::Config() {
     region = GameRegion::UNKNOWN;
@@ -35,3 +39,54 @@ std::string Config::getTitleID() const {
     }
 }
 
+bool Config::load() {
+    FILE* file = fopen(CONFIG_PATH, "r");
+
+    if (!file)
+        return false;
+
+    char value[16] = {};
+
+    if (!fgets(value, sizeof(value), file)) {
+        fclose(file);
+        return false;
+    }
+
+    fclose(file);
+
+    if (strcmp(value, "USA\n") == 0 ||
+        strcmp(value, "USA") == 0) {
+        region = GameRegion::USA;
+        return true;
+    }
+
+    if (strcmp(value, "EUR\n") == 0 ||
+        strcmp(value, "EUR") == 0) {
+        region = GameRegion::EUR;
+        return true;
+    }
+
+    region = GameRegion::UNKNOWN;
+    return false;
+}
+
+bool Config::save() const {
+    FILE* file = fopen(CONFIG_PATH, "w");
+
+    if (!file)
+        return false;
+
+    const char* value = "UNKNOWN";
+
+    if (region == GameRegion::USA)
+        value = "USA";
+    else if (region == GameRegion::EUR)
+        value = "EUR";
+
+    bool success = fprintf(file, "%s\n", value) > 0;
+
+    if (fclose(file) != 0)
+        success = false;
+
+    return success;
+}
