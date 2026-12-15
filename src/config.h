@@ -19,6 +19,9 @@ public:
     void setRegion(GameRegion newRegion);
     std::string getRegionName() const;
     std::string getTitleID() const;
+
+    bool load();
+    bool save() const;
 };
 
 #endif
