@@ -69,8 +69,8 @@ jobs:
         run: |
           set -eux
           CONTENT_ID="IV0000-GTMM00001_00-GTAVMODMANAGER01"
-          PKGTOOL="$(find "$OO_PS4_TOOLCHAIN/bin" -type f -name 'PkgTool.Core' -print -quit)"
-          CREATE_GP4="$(find "$OO_PS4_TOOLCHAIN/bin" -type f -name 'create-gp4' -print -quit)"
+          PKGTOOL="$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core"
+          CREATE_GP4="$OO_PS4_TOOLCHAIN/bin/linux/create-gp4"
           test -x "$PKGTOOL"
           test -x "$CREATE_GP4"
 
@@ -88,7 +88,9 @@ jobs:
 
           "$CREATE_GP4" -out pkg.gp4 --content-id="$CONTENT_ID" --files "eboot.bin sce_sys/param.sfo sce_sys/icon0.png"
           "$PKGTOOL" pkg_build pkg.gp4 .
-          find . -maxdepth 1 -type f -name '*.pkg' -size +0c
+          PKG_FILE="$(find . -maxdepth 1 -type f -name '*.pkg' -size +0c -print -quit)"
+          test -n "$PKG_FILE"
+          "$PKGTOOL" pkg_validate "$PKG_FILE"
           test "$(find . -maxdepth 1 -type f -name '*.pkg' | wc -l)" -eq 1
 
       - name: Publicar artefatos
