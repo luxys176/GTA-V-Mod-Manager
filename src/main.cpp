@@ -2,14 +2,18 @@
 #include "renderer.h"
 #include "controller.h"
 #include "ui.h"
+#include "config.h"
 
 int main()
 {
     Controller controller;
     UI ui;
     Renderer renderer;
+    Config config;
 
     ui.initialize();
+
+    bool saveStatus = config.load();
 
     if (!controller.initialize())
         return 1;
@@ -32,11 +36,28 @@ int main()
 
             if (controller.back())
                 ui.back();
+
+            if (ui.getCurrentPage() == 4)
+            {
+                if (controller.left())
+                {
+                    config.setRegion(GameRegion::USA);
+                    saveStatus = config.save();
+                }
+
+                if (controller.right())
+                {
+                    config.setRegion(GameRegion::EUR);
+                    saveStatus = config.save();
+                }
+            }
         }
 
         renderer.draw(
             ui.getSelectedItem(),
-            ui.getCurrentPage()
+            ui.getCurrentPage(),
+            config,
+            saveStatus
         );
     }
 
