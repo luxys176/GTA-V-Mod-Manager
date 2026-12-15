@@ -31,30 +31,16 @@ SOURCES := \
     src/ui.cpp \
     src/config.cpp
 
-MINIZ_OBJECTS := \
-    $(BUILD)/miniz.o \
-    $(BUILD)/miniz_tdef.o \
-    $(BUILD)/miniz_tinfl.o \
-    $(BUILD)/miniz_zip.o
-
 OBJECTS := \
     $(patsubst src/%.cpp,$(BUILD)/%.o,$(SOURCES)) \
-    $(BUILD)/embedded_assets.o \
-    $(MINIZ_OBJECTS)
+    $(BUILD)/embedded_assets.o
 
 CXXFLAGS := --target=x86_64-pc-freebsd12-elf \
     -fPIC -funwind-tables -c \
     -isysroot $(TOOLCHAIN) \
     -isystem $(TOOLCHAIN)/include \
     -isystem $(TOOLCHAIN)/include/c++/v1 \
-    -Isrc \
-    -Isrc/third_party
-
-CFLAGS := --target=x86_64-pc-freebsd12-elf \
-    -fPIC -c \
-    -DMINIZ_NO_TIME \
-    -isysroot $(TOOLCHAIN) \
-    -Isrc/third_party
+    -Isrc
 
 LIBS := -lc -lkernel -lc++ -lSceVideoOut \
     -lScePad -lSceUserService
@@ -79,18 +65,6 @@ $(BUILD)/embedded_assets.cpp: assets/Velora.sprx assets/Velora.zip tools/embed_a
 
 $(BUILD)/embedded_assets.o: $(BUILD)/embedded_assets.cpp
 	$(CXX) $(CXXFLAGS) -o $@ $<
-
-$(BUILD)/miniz.o: src/third_party/miniz.c | $(BUILD)
-	$(CC) $(CFLAGS) -o $@ $<
-
-$(BUILD)/miniz_tdef.o: src/third_party/miniz_tdef.c | $(BUILD)
-	$(CC) $(CFLAGS) -o $@ $<
-
-$(BUILD)/miniz_tinfl.o: src/third_party/miniz_tinfl.c | $(BUILD)
-	$(CC) $(CFLAGS) -o $@ $<
-
-$(BUILD)/miniz_zip.o: src/third_party/miniz_zip.c | $(BUILD)
-	$(CC) $(CFLAGS) -o $@ $<
 
 eboot.bin: $(OBJECTS)
 	$(LD) $(OBJECTS) -o $(BUILD)/$(PROJECT).elf $(LDFLAGS)
