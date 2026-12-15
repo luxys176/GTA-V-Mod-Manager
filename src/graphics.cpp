@@ -5,6 +5,48 @@
 
 #include "graphics.h"
 
+// Fonte bitmap 3x5: letras A-Z e numeros 0-9.
+static const uint8_t font[36][5] =
+{
+    {2,5,7,5,5}, // A
+    {6,5,6,5,6}, // B
+    {3,4,4,4,3}, // C
+    {6,5,5,5,6}, // D
+    {7,4,6,4,7}, // E
+    {7,4,6,4,4}, // F
+    {3,4,5,5,3}, // G
+    {5,5,7,5,5}, // H
+    {7,2,2,2,7}, // I
+    {1,1,1,5,2}, // J
+    {5,5,6,5,5}, // K
+    {4,4,4,4,7}, // L
+    {5,7,7,5,5}, // M
+    {5,7,7,7,5}, // N
+    {2,5,5,5,2}, // O
+    {6,5,6,4,4}, // P
+    {2,5,5,7,3}, // Q
+    {6,5,6,5,5}, // R
+    {3,4,2,1,6}, // S
+    {7,2,2,2,2}, // T
+    {5,5,5,5,7}, // U
+    {5,5,5,5,2}, // V
+    {5,5,7,7,5}, // W
+    {5,5,2,5,5}, // X
+    {5,5,2,2,2}, // Y
+    {7,1,2,4,7}, // Z
+
+    {7,5,5,5,7}, // 0
+    {2,6,2,2,7}, // 1
+    {6,1,2,4,7}, // 2
+    {6,1,2,1,6}, // 3
+    {5,5,7,1,1}, // 4
+    {7,4,6,1,6}, // 5
+    {3,4,6,5,2}, // 6
+    {7,1,2,2,2}, // 7
+    {2,5,2,5,2}, // 8
+    {2,5,3,1,6}  // 9
+};
+
 Scene2D::Scene2D(int w, int h, int pixelDepth)
 {
     width = w;
@@ -276,9 +318,7 @@ void Scene2D::FrameBufferSwap()
 
 void Scene2D::FrameBufferClear()
 {
-    Color blank = {0, 0, 0};
-
-    FrameBufferFill(blank);
+    FrameBufferFill({0, 0, 0});
 }
 
 void Scene2D::FrameBufferFill(Color color)
@@ -286,13 +326,7 @@ void Scene2D::FrameBufferFill(Color color)
     if (!frameBuffers || frameBufferCount <= 0)
         return;
 
-    DrawRectangle(
-        0,
-        0,
-        width,
-        height,
-        color
-    );
+    DrawRectangle(0, 0, width, height, color);
 }
 
 void Scene2D::DrawPixel(int x, int y, Color color)
@@ -332,5 +366,153 @@ void Scene2D::DrawRectangle(
         {
             DrawPixel(xPos, yPos, color);
         }
+    }
+}
+
+void Scene2D::DrawText(
+    int x,
+    int y,
+    const char *text,
+    int scale,
+    Color color
+)
+{
+    if (!text || scale < 1)
+        return;
+
+    int cursorX = x;
+
+    while (*text)
+    {
+        char c = *text;
+
+        if (c >= 'a' && c <= 'z')
+            c = c - 'a' + 'A';
+
+        if (c == ' ')
+        {
+            cursorX += 4 * scale;
+            text++;
+            continue;
+        }
+
+        if (c >= 'A' && c <= 'Z')
+        {
+            const uint8_t *glyph = font[c - 'A'];
+
+            for (int row = 0; row < 5; row++)
+            {
+                for (int col = 0; col < 3; col++)
+                {
+                    if (glyph[row] & (1 << (2 - col)))
+                    {
+                        DrawRectangle(
+                            cursorX + col * scale,
+                            y + row * scale,
+                            scale,
+                            scale,
+                            color
+                        );
+                    }
+                }
+            }
+        }
+        else if (c >= '0' && c <= '9')
+        {
+            const uint8_t *glyph = font[26 + c - '0'];
+
+            for (int row = 0; row < 5; row++)
+            {
+                for (int col = 0; col < 3; col++)
+                {
+                    if (glyph[row] & (1 << (2 - col)))
+                    {
+                        DrawRectangle(
+                            cursorX + col * scale,
+                            y + row * scale,
+                            scale,
+                            scale,
+                            color
+                        );
+                    }
+                }
+            }
+        }
+        else
+        {
+            uint8_t symbol[5] = {0,0,0,0,0};
+
+            if (c == '-')
+            {
+                symbol[2] = 7;
+            }
+            else if (c == '.')
+            {
+                symbol[4] = 2;
+            }
+            else if (c == ':')
+            {
+                symbol[1] = 2;
+                symbol[3] = 2;
+            }
+            else if (c == '/')
+            {
+                symbol[0] = 1;
+                symbol[1] = 1;
+                symbol[2] = 2;
+                symbol[3] = 4;
+                symbol[4] = 4;
+            }
+            else if (c == '>')
+            {
+                symbol[1] = 4;
+                symbol[2] = 2;
+                symbol[3] = 4;
+            }
+            else if (c == '<')
+            {
+                symbol[1] = 1;
+                symbol[2] = 2;
+                symbol[3] = 1;
+            }
+            else if (c == '_')
+            {
+                symbol[4] = 7;
+            }
+            else if (c == '?')
+            {
+                symbol[0] = 6;
+                symbol[1] = 1;
+                symbol[2] = 2;
+                symbol[4] = 2;
+            }
+            else if (c == '!')
+            {
+                symbol[0] = 2;
+                symbol[1] = 2;
+                symbol[2] = 2;
+                symbol[4] = 2;
+            }
+
+            for (int row = 0; row < 5; row++)
+            {
+                for (int col = 0; col < 3; col++)
+                {
+                    if (symbol[row] & (1 << (2 - col)))
+                    {
+                        DrawRectangle(
+                            cursorX + col * scale,
+                            y + row * scale,
+                            scale,
+                            scale,
+                            color
+                        );
+                    }
+                }
+            }
+        }
+
+        cursorX += 4 * scale;
+        text++;
     }
 }
