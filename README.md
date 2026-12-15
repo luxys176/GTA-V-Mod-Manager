@@ -35,4 +35,4 @@ A branch de desenvolvimento é `feature/velora-installer`. A `main` permanece se
 
 ## Aviso
 
-A criação bem-sucedida do PKG não comprova, sozinha, que o instalador funciona no console. A instalação real do Velora deve ser testada primeiro com backup disponível e com a região correta selecionada. O workflow também verifica a estrutura do pacote antes de publicar o artefato e prepara o linker LLVM necessário.
+A criação bem-sucedida do PKG não comprova, sozinha, que o instalador funciona no console. A instalação real do Velora deve ser testada primeiro com backup disponível e com a região correta selecionada. O workflow também verifica a estrutura do pacote antes de publicar o artefato e valida o PKG final com a ferramenta oficial do OpenOrbis.
