@@ -4,7 +4,8 @@
 
 #include "graphics.h"
 
-class Renderer {
+class Renderer
+{
 private:
     Scene2D* scene;
     int frameID;
@@ -13,7 +14,7 @@ public:
     Renderer();
 
     bool initialize();
-    void draw();
+    void draw(int selectedItem, int currentPage);
     void shutdown();
 };
 
