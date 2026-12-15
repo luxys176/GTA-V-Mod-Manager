@@ -1,5 +1,7 @@
 #include "installer_core.h"
 #include "embedded_assets.h"
+#include "third_party/miniz.h"
+#include "third_party/miniz_tinfl.h"
 #include "third_party/miniz_zip.h"
 
 #include <cstdio>
@@ -154,7 +156,7 @@ bool updatePluginIni(const std::string& titleId, bool install) {
 InstallerStatus extractArchive() {
     mz_zip_archive zip;
     mz_zip_zero_struct(&zip);
-    if (!g_velora_zip || !g_velora_zip_size ||
+    if (!g_velora_zip_size ||
         !mz_zip_reader_init_mem(&zip, g_velora_zip, g_velora_zip_size, 0)) return InstallerStatus::ARCHIVE_INVALID;
     InstallerStatus result = InstallerStatus::OK;
     const mz_uint count = mz_zip_reader_get_num_files(&zip);
@@ -189,7 +191,7 @@ InstallerStatus extractArchive() {
 
 InstallerStatus installVelora(const std::string& titleId) {
     if (!validTitle(titleId)) return InstallerStatus::INVALID_TITLE_ID;
-    if (!g_velora_sprx || !g_velora_sprx_size || !g_velora_zip || !g_velora_zip_size)
+    if (!g_velora_sprx_size || !g_velora_zip_size)
         return InstallerStatus::ARCHIVE_INVALID;
     if (!makeDir(kRoot) || !makeDir("/data/GTAVModManager/staging") ||
         !makeDir("/data/GTAVModManager/backups") || !makeDir("/data/GoldHEN") ||
