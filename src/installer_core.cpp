@@ -69,6 +69,7 @@ bool safeArchivePath(const char* name, std::string& relative) {
     if (p == "Velora/" || p == "Velora") { relative.clear(); return true; }
     if (p.compare(0, 7, "Velora/") != 0) return false;
     p.erase(0, 7);
+    if (!p.empty() && p.back() == '/') p.pop_back();
     if (p.empty()) { relative.clear(); return true; }
     size_t start = 0;
     while (start <= p.size()) {
