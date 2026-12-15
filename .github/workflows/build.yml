@@ -65,6 +65,15 @@ jobs:
           python3 tools/make_icon.py sce_sys/icon0.png
           file sce_sys/icon0.png
 
+      - name: Preparar OpenSSL 1.1 para LibOrbisPkg
+        run: |
+          curl -fL "https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.24_amd64.deb" -o "$RUNNER_TEMP/libssl1.1.deb"
+          mkdir -p "$RUNNER_TEMP/libssl1.1"
+          dpkg-deb -x "$RUNNER_TEMP/libssl1.1.deb" "$RUNNER_TEMP/libssl1.1"
+          test -s "$RUNNER_TEMP/libssl1.1/usr/lib/x86_64-linux-gnu/libssl.so.1.1"
+          test -s "$RUNNER_TEMP/libssl1.1/usr/lib/x86_64-linux-gnu/libcrypto.so.1.1"
+          echo "LD_LIBRARY_PATH=$RUNNER_TEMP/libssl1.1/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+
       - name: Gerar param.sfo e PKG
         run: |
           set -eux
