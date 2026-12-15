@@ -11,12 +11,14 @@ UNAME_S := $(shell uname -s)
 
 ifeq ($(UNAME_S),Linux)
     CXX := clang++
+    CC := clang
     LD := ld.lld
     CDIR := linux
 endif
 
 ifeq ($(UNAME_S),Darwin)
     CXX := /usr/local/opt/llvm/bin/clang++
+    CC := /usr/local/opt/llvm/bin/clang
     LD := /usr/local/opt/llvm/bin/ld.lld
     CDIR := macos
 endif
@@ -30,14 +32,21 @@ SOURCES := \
     src/config.cpp
 
 OBJECTS := $(patsubst src/%.cpp,$(BUILD)/%.o,$(SOURCES)) \
-    $(BUILD)/embedded_assets.o
+    $(BUILD)/embedded_assets.o \
+    $(BUILD)/miniz.o
 
 CXXFLAGS := --target=x86_64-pc-freebsd12-elf \
     -fPIC -funwind-tables -c \
     -isysroot $(TOOLCHAIN) \
     -isystem $(TOOLCHAIN)/include \
     -isystem $(TOOLCHAIN)/include/c++/v1 \
-    -Isrc
+    -Isrc \
+    -Isrc/third_party
+
+CFLAGS := --target=x86_64-pc-freebsd12-elf \
+    -fPIC -c \
+    -isysroot $(TOOLCHAIN) \
+    -Isrc/third_party
 
 LIBS := -lc -lkernel -lc++ -lSceVideoOut \
     -lScePad -lSceUserService
@@ -62,6 +71,9 @@ $(BUILD)/embedded_assets.cpp: assets/Velora.sprx assets/Velora.zip tools/embed_a
 
 $(BUILD)/embedded_assets.o: $(BUILD)/embedded_assets.cpp
 	$(CXX) $(CXXFLAGS) -o $@ $<
+
+$(BUILD)/miniz.o: src/third_party/miniz.c | $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $<
 
 eboot.bin: $(OBJECTS)
 	$(LD) $(OBJECTS) -o $(BUILD)/$(PROJECT).elf $(LDFLAGS)
