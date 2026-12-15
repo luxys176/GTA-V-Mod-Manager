@@ -191,7 +191,7 @@ void Renderer::draw(
 
             scene->DrawRectangle(
                 430, 335, 560, 76,
-                config.region == GameRegion::USA ? {31, 75, 139} : TILE
+                config.region == GameRegion::USA ? BLUE : TILE
             );
             scene->DrawText(
                 465, 360, "CUSA00419 - USA", 4,
@@ -200,7 +200,7 @@ void Renderer::draw(
 
             scene->DrawRectangle(
                 430, 435, 560, 76,
-                config.region == GameRegion::EUR ? {31, 75, 139} : TILE
+                config.region == GameRegion::EUR ? BLUE : TILE
             );
             scene->DrawText(
                 465, 460, "CUSA00411 - EUR", 4,
