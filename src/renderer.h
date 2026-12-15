@@ -3,6 +3,7 @@
 #define RENDERER_H
 
 #include "graphics.h"
+#include "config.h"
 
 class Renderer
 {
@@ -14,7 +15,14 @@ public:
     Renderer();
 
     bool initialize();
-    void draw(int selectedItem, int currentPage);
+
+    void draw(
+        int selectedItem,
+        int currentPage,
+        const Config& config,
+        bool saveStatus
+    );
+
     void shutdown();
 };
 
