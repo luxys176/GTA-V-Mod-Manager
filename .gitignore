@@ -1,0 +1,10 @@
+
+build/
+dist/
+*.o
+*.elf
+*.pkg
+*.self
+*.log
+.vscode/
+.idea/
