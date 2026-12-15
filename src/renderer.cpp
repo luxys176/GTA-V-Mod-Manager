@@ -37,7 +37,12 @@ bool Renderer::initialize()
     return true;
 }
 
-void Renderer::draw(int selectedItem, int currentPage)
+void Renderer::draw(
+    int selectedItem,
+    int currentPage,
+    const Config& config,
+    bool saveStatus
+)
 {
     if (!scene)
         return;
@@ -66,12 +71,18 @@ void Renderer::draw(int selectedItem, int currentPage)
 
         if (i == selectedItem)
         {
-            scene->DrawRectangle(18, y - 12, 304, 64, {30, 90, 180});
-            scene->DrawRectangle(18, y - 12, 5, 64, BLUE);
+            scene->DrawRectangle(
+                18, y - 12, 304, 64, {30, 90, 180}
+            );
+
+            scene->DrawRectangle(
+                18, y - 12, 5, 64, BLUE
+            );
         }
 
         scene->DrawText(
-            40, y + 8,
+            40,
+            y + 8,
             menuNames[i],
             4,
             i == selectedItem ? WHITE : MUTED
@@ -100,13 +111,20 @@ void Renderer::draw(int selectedItem, int currentPage)
             scene->DrawText(440, 185, "GTA V", 8, WHITE);
             scene->DrawText(440, 300, "INFORMACOES DO JOGO", 4, MUTED);
             scene->DrawText(440, 390, "PLATAFORMA: PLAYSTATION 4", 4, WHITE);
-            scene->DrawText(440, 470, "REGIAO: NAO CONFIGURADA", 4, RED);
-            scene->DrawText(440, 570, "SELECAO DE REGIAO SERA IMPLEMENTADA", 3, MUTED);
+            scene->DrawText(440, 480, "REGIAO:", 4, MUTED);
+            scene->DrawText(700, 480, config.getRegionName().c_str(), 4, WHITE);
+            scene->DrawText(440, 560, "TITLE ID:", 4, MUTED);
+            scene->DrawText(
+                700, 560,
+                config.getTitleID().empty() ? "NAO DEFINIDO" : config.getTitleID().c_str(),
+                4,
+                config.getTitleID().empty() ? RED : GREEN
+            );
             break;
 
         case 2:
             scene->DrawText(440, 185, "GERENCIAR MODS", 7, WHITE);
-            scene->DrawText(440, 300, "MOD INSTALADO", 4, MUTED);
+            scene->DrawText(440, 300, "MOD DISPONIVEL", 4, MUTED);
             scene->DrawText(440, 390, "VELORA", 7, GREEN);
             scene->DrawText(440, 500, "STATUS: AINDA NAO VERIFICADO", 4, RED);
             scene->DrawText(440, 610, "A INSTALACAO SERA IMPLEMENTADA", 3, MUTED);
@@ -123,9 +141,30 @@ void Renderer::draw(int selectedItem, int currentPage)
         case 4:
             scene->DrawText(440, 185, "CONFIGURACOES", 7, WHITE);
             scene->DrawText(440, 300, "REGIAO DO GTA V", 4, MUTED);
-            scene->DrawText(440, 380, "CUSA00419 - USA", 4, WHITE);
-            scene->DrawText(440, 450, "CUSA00411 - EUR", 4, WHITE);
-            scene->DrawText(440, 570, "SELECAO AINDA NAO DISPONIVEL", 3, RED);
+
+            scene->DrawText(
+                440, 390,
+                config.region == GameRegion::USA ? "> CUSA00419 - USA" : "CUSA00419 - USA",
+                4,
+                config.region == GameRegion::USA ? GREEN : WHITE
+            );
+
+            scene->DrawText(
+                440, 470,
+                config.region == GameRegion::EUR ? "> CUSA00411 - EUR" : "CUSA00411 - EUR",
+                4,
+                config.region == GameRegion::EUR ? GREEN : WHITE
+            );
+
+            scene->DrawText(440, 590, "ESQUERDA: USA", 3, MUTED);
+            scene->DrawText(440, 640, "DIREITA: EUR", 3, MUTED);
+
+            scene->DrawText(
+                440, 730,
+                saveStatus ? "CONFIGURACAO SALVA" : "ERRO AO SALVAR CONFIGURACAO",
+                3,
+                saveStatus ? GREEN : RED
+            );
             break;
 
         case 5:
