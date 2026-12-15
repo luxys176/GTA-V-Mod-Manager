@@ -12,8 +12,9 @@ jobs:
       - name: Baixar codigo
         uses: actions/checkout@v4
 
-      - name: Verificar ferramentas do runner
+      - name: Instalar linker e verificar ferramentas
         run: |
+          sudo apt-get install -y lld
           clang --version
           ld.lld --version
           make --version
