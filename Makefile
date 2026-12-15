@@ -52,6 +52,7 @@ CXXFLAGS := --target=x86_64-pc-freebsd12-elf \
 
 CFLAGS := --target=x86_64-pc-freebsd12-elf \
     -fPIC -c \
+    -DMINIZ_NO_TIME \
     -isysroot $(TOOLCHAIN) \
     -Isrc/third_party
 
