@@ -1,0 +1,49 @@
+
+name: Build GTA V Mod Manager
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld make
+
+      - name: Baixar OpenOrbis Toolchain
+        run: |
+          mkdir -p "$RUNNER_TEMP/openorbis"
+          curl -L \
+            "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz" \
+            -o "$RUNNER_TEMP/openorbis.tar.gz"
+          tar -xzf "$RUNNER_TEMP/openorbis.tar.gz" \
+            -C "$RUNNER_TEMP/openorbis"
+          TOOLCHAIN_DIR="$(find "$RUNNER_TEMP/openorbis" -name link.x -print -quit | xargs dirname)"
+          if [ -z "$TOOLCHAIN_DIR" ]; then
+            echo "OpenOrbis toolchain nao encontrada"
+            exit 1
+          fi
+          echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN_DIR" >> "$GITHUB_ENV"
+
+      - name: Compilar projeto
+        run: |
+          make clean
+          make
+
+      - name: Salvar executavel
+        uses: actions/upload-artifact@v4
+        with:
+          name: GTA-V-Mod-Manager-build
+          path: |
+            eboot.bin
+            build/
+            
