@@ -9,7 +9,7 @@ Renderer::Renderer()
 bool Renderer::initialize() {
     scene = new Scene2D(1920, 1080, 4);
 
-    if (!scene->Init(0xC000000, 2)) {
+if (!scene->Init(0x1200000, 2)) {
         delete scene;
         scene = nullptr;
         return false;
