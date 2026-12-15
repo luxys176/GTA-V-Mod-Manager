@@ -34,6 +34,18 @@ jobs:
           fi
           echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN_DIR" >> "$GITHUB_ENV"
 
+      - name: Baixar biblioteca miniz
+        run: |
+          mkdir -p src/third_party
+          curl -fL \
+            "https://raw.githubusercontent.com/richgel999/miniz/3.1.2/miniz.c" \
+            -o src/third_party/miniz.c
+          curl -fL \
+            "https://raw.githubusercontent.com/richgel999/miniz/3.1.2/miniz.h" \
+            -o src/third_party/miniz.h
+          test -s src/third_party/miniz.c
+          test -s src/third_party/miniz.h
+
       - name: Compilar projeto
         run: |
           make clean
