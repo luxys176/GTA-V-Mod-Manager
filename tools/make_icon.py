@@ -24,7 +24,7 @@ for y in range(H):
             c = BLUE
         pixels.extend(c)
 
-scale = 28
+scale = 20
 word = "GTMM"
 glyph_w = 5 * scale
 gap = scale
