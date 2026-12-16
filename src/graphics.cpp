@@ -64,6 +64,7 @@ Scene2D::Scene2D(int w, int h, int pixelDepth)
 
     frameBuffers = nullptr;
     flipQueue = 0;
+    buffersRegistered = false;
 
     frameBufferSize = 0;
     frameBufferCount = 0;
@@ -178,13 +179,17 @@ bool Scene2D::allocateFrameBuffers(int num)
         width
     );
 
-    return sceVideoOutRegisterBuffers(
+    int rc = sceVideoOutRegisterBuffers(
         video,
         0,
         (void**)frameBuffers,
         num,
         &attr
-    ) == 0;
+    );
+    buffersRegistered = (rc == 0);
+    if (rc < 0)
+        gtmmLogCode("GTMM: sceVideoOutRegisterBuffers failed", rc);
+    return buffersRegistered;
 }
 
 char* Scene2D::allocateDisplayMem(size_t size)
@@ -268,18 +273,45 @@ bool Scene2D::allocateVideoMem(size_t size, int alignment)
 
 void Scene2D::deallocateVideoMem()
 {
+    // Desregistre os buffers antes de liberar a memoria que os sustenta.
+    if (buffersRegistered && video >= 0)
+    {
+        int rc = sceVideoOutUnregisterBuffers(video, 0);
+        if (rc < 0)
+            gtmmLogCode("GTMM: sceVideoOutUnregisterBuffers failed", rc);
+        buffersRegistered = false;
+    }
+
+    if (flipQueue)
+    {
+        sceKernelDeleteEqueue(flipQueue);
+        flipQueue = 0;
+    }
+
+    if (video >= 0)
+    {
+        sceVideoOutClose(video);
+        video = -1;
+    }
+
+    // A area virtual precisa ser desmapeada antes de liberar a memoria fisica.
+    if (videoMem && directMemAllocationSize > 0)
+    {
+        int rc = sceKernelMunmap(videoMem, directMemAllocationSize);
+        if (rc < 0)
+            gtmmLogCode("GTMM: sceKernelMunmap failed", rc);
+        videoMem = nullptr;
+    }
+
     if (directMemAllocationSize > 0)
     {
-        sceKernelReleaseDirectMemory(
-            directMemOff,
-            directMemAllocationSize
-        );
-
+        int rc = sceKernelReleaseDirectMemory(directMemOff, directMemAllocationSize);
+        if (rc < 0)
+            gtmmLogCode("GTMM: sceKernelReleaseDirectMemory failed", rc);
         directMemAllocationSize = 0;
     }
 
     delete[] frameBuffers;
-
     frameBuffers = nullptr;
     videoMem = nullptr;
     videoMemSP = 0;
@@ -384,15 +416,26 @@ void Scene2D::DrawRectangle(
     Color color
 )
 {
-    if (w <= 0 || h <= 0)
+    if (!frameBuffers || frameBufferCount <= 0 || w <= 0 || h <= 0)
         return;
 
-    for (int yPos = y; yPos < y + h; yPos++)
+    // Recorta o retangulo uma vez e escreve linhas contiguas diretamente.
+    const int x0 = x < 0 ? 0 : x;
+    const int y0 = y < 0 ? 0 : y;
+    const int x1 = (x + w) > width ? width : (x + w);
+    const int y1 = (y + h) > height ? height : (y + h);
+    if (x0 >= x1 || y0 >= y1)
+        return;
+
+    const uint32_t encodedColor = 0x80000000 |
+        ((uint32_t)color.r << 16) |
+        ((uint32_t)color.g << 8) | (uint32_t)color.b;
+    uint32_t* pixels = (uint32_t*)frameBuffers[activeFrameBufferIdx];
+    for (int row = y0; row < y1; ++row)
     {
-        for (int xPos = x; xPos < x + w; xPos++)
-        {
-            DrawPixel(xPos, yPos, color);
-        }
+        uint32_t* line = pixels + (size_t)row * (size_t)width + x0;
+        for (int col = x0; col < x1; ++col)
+            *line++ = encodedColor;
     }
 }
 
