@@ -1,4 +1,6 @@
 #include "renderer.h"
+#include "diagnostics.h"
+#include <new>
 
 static const Color WHITE = {240, 242, 248};
 static const Color MUTED = {135, 143, 158};
