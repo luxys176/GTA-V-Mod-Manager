@@ -167,13 +167,14 @@ bool Scene2D::allocateFrameBuffers(int num)
     frameBufferCount = num;
     activeFrameBufferIdx = 0;
 
-    // Os pixels sao escritos pela CPU em layout linear; nao usar TILED.
+    // Os pixels sao escritos pela CPU em layout linear.
+    // No OpenOrbis: TILE = 0 e LINEAR = 1.
     attr = {};
     sceVideoOutSetBufferAttribute(
         &attr,
         0x80000000,
-        0,
-        0,
+        ORBIS_VIDEO_OUT_TILING_MODE_LINEAR,
+        ORBIS_VIDEO_OUT_ASPECT_RATIO_16_9,
         width,
         height,
         width
