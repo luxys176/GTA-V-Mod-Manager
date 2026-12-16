@@ -1,5 +1,4 @@
 #include "controller.h"
-#include <orbis/Sysmodule.h>
 #include "diagnostics.h"
 
 Controller::Controller()
@@ -10,20 +9,18 @@ Controller::Controller()
 }
 
 bool Controller::initialize() {
-    // Carregue os modulos internos antes de chamar suas APIs.
-    // A ordem UserService -> Pad segue exemplos reais de homebrew PS4.
-    uint32_t moduleResult = sceSysmoduleLoadModuleInternal(
-        ORBIS_SYSMODULE_INTERNAL_USER_SERVICE
-    );
-    if (moduleResult != 0) {
-        gtmmLogCode("GTMM: load USER_SERVICE module failed", (int)moduleResult);
+    // Segue a ordem do exemplo oficial OpenOrbis:
+    // scePadInit -> UserService -> obter usuario -> scePadOpen.
+    int rc = scePadInit();
+    if (rc != 0) {
+        gtmmLogCode("GTMM: scePadInit failed", rc);
         return false;
     }
 
     OrbisUserServiceInitializeParams params = {};
     params.priority = ORBIS_KERNEL_PRIO_FIFO_LOWEST;
 
-    int rc = sceUserServiceInitialize(&params);
+    rc = sceUserServiceInitialize(&params);
     if (rc != 0) {
         gtmmLogCode("GTMM: sceUserServiceInitialize failed", rc);
         return false;
@@ -36,19 +33,7 @@ bool Controller::initialize() {
         return false;
     }
 
-    moduleResult = sceSysmoduleLoadModuleInternal(
-        ORBIS_SYSMODULE_INTERNAL_PAD
-    );
-    if (moduleResult != 0) {
-        gtmmLogCode("GTMM: load PAD module failed", (int)moduleResult);
-        return false;
-    }
-
-    rc = scePadInit();
-    if (rc != 0) {
-        gtmmLogCode("GTMM: scePadInit failed", rc);
-        return false;
-    }
+    gtmmLogCode("GTMM: initial user ID", userID);
 
     handle = scePadOpen(userID, 0, 0, nullptr);
     if (handle < 0) {
