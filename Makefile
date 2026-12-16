@@ -54,7 +54,7 @@ CXXFLAGS := $(COMMON_FLAGS) -std=c++17 -c
 CFLAGS := $(COMMON_FLAGS) -std=c11 -c
 
 LIBS := -lc -lkernel -lc++ -lSceVideoOut \
-    -lScePad -lSceUserService -lSceSysmodule
+    -lScePad -lSceUserService
 
 LDFLAGS := -m elf_x86_64 -pie \
     --script $(TOOLCHAIN)/link.x \
