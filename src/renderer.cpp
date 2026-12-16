@@ -38,6 +38,23 @@ bool Renderer::initialize()
     return true;
 }
 
+void Renderer::showFatalError(const char* message)
+{
+    if (!scene)
+        return;
+
+    scene->FrameBufferFill({17, 19, 25});
+    scene->DrawRectangle(0, 0, 1920, 12, {220, 85, 85});
+    scene->DrawText(80, 120, "GTA V MOD MANAGER", 7, WHITE);
+    scene->DrawText(80, 270, "STARTUP ERROR", 8, RED);
+    scene->DrawText(80, 390, message ? message : "UNKNOWN ERROR", 4, WHITE);
+    scene->DrawText(80, 510, "CHECK /DATA/GTAVMODMANAGER/GTMM.LOG", 3, MUTED);
+    scene->SubmitFlip(frameID);
+    scene->FrameWait(frameID);
+    scene->FrameBufferSwap();
+    frameID++;
+}
+
 void Renderer::draw(
     int selectedItem,
     int currentPage,
