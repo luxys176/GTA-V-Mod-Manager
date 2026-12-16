@@ -22,6 +22,7 @@ const char* kPlugin = "/data/GoldHEN/plugins/Velora.sprx";
 const char* kIni = "/data/GoldHEN/plugins.ini";
 const char* kDataBackup = "/data/GTAVModManager/backups/Velora.data";
 const char* kPluginBackup = "/data/GTAVModManager/backups/Velora.sprx";
+const char* kIniEntryBackup = "/data/GTAVModManager/backups/Velora.plugins-entry";
 
 bool exists(const char* path) {
     struct stat st;
@@ -156,6 +157,23 @@ bool updatePluginIni(const std::string& titleId, bool install) {
     }
     return writeFile(kIni, result.data(), result.size());
 }
+bool pluginEntryExists(const std::string& contents, const std::string& titleId) {
+    const std::string section = "[" + titleId + "]";
+    size_t pos = 0;
+    bool inSection = false;
+    while (pos < contents.size()) {
+        size_t end = contents.find('\n', pos);
+        std::string line = contents.substr(pos, end == std::string::npos ? std::string::npos : end - pos);
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (!line.empty() && line[0] == '[')
+            inSection = (line == section);
+        else if (inSection && line == kPlugin)
+            return true;
+        if (end == std::string::npos) break;
+        pos = end + 1;
+    }
+    return false;
+}
 InstallerStatus extractArchive() {
     mz_zip_archive zip;
     mz_zip_zero_struct(&zip);
@@ -230,7 +248,7 @@ InstallerStatus installVelora(const std::string& titleId) {
         !makeDir("/data/GTAVModManager/backups") || !makeDir("/data/GoldHEN") ||
         !makeDir("/data/GoldHEN/plugins"))
         return InstallerStatus::IO_ERROR;
-    if (exists(kDataBackup) || exists(kPluginBackup)) return InstallerStatus::BACKUP_EXISTS;
+    if (exists(kDataBackup) || exists(kPluginBackup) || exists(kIniEntryBackup)) return InstallerStatus::BACKUP_EXISTS;
 
     removeTree(kStage);
     if (!makeDir(kStage)) return InstallerStatus::IO_ERROR;
@@ -257,12 +275,23 @@ InstallerStatus installVelora(const std::string& titleId) {
         return InstallerStatus::CONFIG_ERROR;
     }
 
+    // Registre se essa entrada ja existia antes da instalacao. Assim, ao
+    // desinstalar, nao removemos uma configuracao que pertencia ao usuario.
+    const char hadPluginEntry = pluginEntryExists(originalIni, titleId) ? '1' : '0';
+    if (!writeFile(kIniEntryBackup, &hadPluginEntry, 1)) {
+        removeTree(kStage);
+        unlink(stagedPlugin);
+        return InstallerStatus::IO_ERROR;
+    }
+
     if (hadData && rename(kData, kDataBackup) != 0) {
+        unlink(kIniEntryBackup);
         removeTree(kStage); unlink(stagedPlugin);
         return InstallerStatus::IO_ERROR;
     }
     if (hadPlugin && rename(kPlugin, kPluginBackup) != 0) {
         if (hadData) rename(kDataBackup, kData);
+        unlink(kIniEntryBackup);
         removeTree(kStage); unlink(stagedPlugin);
         return InstallerStatus::IO_ERROR;
     }
@@ -276,6 +305,7 @@ InstallerStatus installVelora(const std::string& titleId) {
         if (hadPlugin) rename(kPluginBackup, kPlugin);
         if (hadIni) writeFile(kIni, originalIni.data(), originalIni.size());
         else unlink(kIni);
+        unlink(kIniEntryBackup);
         removeTree(kStage);
         unlink(stagedPlugin);
         return InstallerStatus::IO_ERROR;
@@ -293,6 +323,17 @@ InstallerStatus uninstallVelora(const std::string& titleId) {
     const bool hasPlugin = exists(kPlugin);
     const bool hasDataBackup = exists(kDataBackup);
     const bool hasPluginBackup = exists(kPluginBackup);
+    bool hadPluginEntry = false;
+    if (exists(kIniEntryBackup)) {
+        FILE* marker = fopen(kIniEntryBackup, "rb");
+        if (!marker)
+            return InstallerStatus::CONFIG_ERROR;
+        int markerValue = fgetc(marker);
+        fclose(marker);
+        if (markerValue != '0' && markerValue != '1')
+            return InstallerStatus::CONFIG_ERROR;
+        hadPluginEntry = markerValue == '1';
+    }
 
     // Permite recuperar os backups mesmo se uma tentativa anterior deixou
     // os arquivos ativos ausentes.
@@ -341,7 +382,9 @@ InstallerStatus uninstallVelora(const std::string& titleId) {
         restoredPlugin = true;
     }
 
-    if (!updatePluginIni(titleId, false))
+    // Se a linha ja existia antes, mantenha-a para o plugin original que
+    // foi restaurado do backup. Caso contrario, remova apenas nossa entrada.
+    if (!updatePluginIni(titleId, hadPluginEntry))
         goto rollback_uninstall;
 
     // A desinstalacao ja esta confirmada; agora descarte somente os arquivos
@@ -350,6 +393,8 @@ InstallerStatus uninstallVelora(const std::string& titleId) {
         return InstallerStatus::IO_ERROR;
     if (movedData && !removeTree(dataQuarantine))
         return InstallerStatus::IO_ERROR;
+    if (exists(kIniEntryBackup))
+        unlink(kIniEntryBackup);
     return InstallerStatus::OK;
 
 rollback_uninstall:
