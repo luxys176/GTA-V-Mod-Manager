@@ -1,30 +1,44 @@
-
 #include "controller.h"
+#include "diagnostics.h"
 
 Controller::Controller()
     : handle(-1),
       previousButtons(0),
       currentButtons(0) {
+    data = {};
 }
 
 bool Controller::initialize() {
-    if (scePadInit() != 0)
+    int rc = scePadInit();
+    if (rc != 0) {
+        gtmmLogCode("GTMM: scePadInit failed", rc);
         return false;
+    }
 
     OrbisUserServiceInitializeParams params = {};
     params.priority = ORBIS_KERNEL_PRIO_FIFO_LOWEST;
 
-    if (sceUserServiceInitialize(&params) != 0)
+    rc = sceUserServiceInitialize(&params);
+    if (rc != 0) {
+        gtmmLogCode("GTMM: sceUserServiceInitialize failed", rc);
         return false;
+    }
 
     int userID = -1;
-
-    if (sceUserServiceGetInitialUser(&userID) != 0)
+    rc = sceUserServiceGetInitialUser(&userID);
+    if (rc != 0) {
+        gtmmLogCode("GTMM: sceUserServiceGetInitialUser failed", rc);
         return false;
+    }
 
     handle = scePadOpen(userID, 0, 0, nullptr);
+    if (handle < 0) {
+        gtmmLogCode("GTMM: scePadOpen failed", handle);
+        return false;
+    }
 
-    return handle >= 0;
+    gtmmLogCode("GTMM: controller handle", handle);
+    return true;
 }
 
 bool Controller::poll() {
@@ -33,11 +47,13 @@ bool Controller::poll() {
 
     previousButtons = currentButtons;
 
-    if (scePadReadState(handle, &data) != 0)
+    int rc = scePadReadState(handle, &data);
+    if (rc != 0) {
+        currentButtons = 0;
         return false;
+    }
 
     currentButtons = data.buttons;
-
     return true;
 }
 
