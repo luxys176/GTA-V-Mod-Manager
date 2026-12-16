@@ -29,6 +29,7 @@ class Scene2D
 
     char **frameBuffers;
     OrbisKernelEqueue flipQueue;
+    bool buffersRegistered;
     OrbisVideoOutBufferAttribute attr;
 
     int frameBufferSize;
