@@ -11,6 +11,7 @@ Controller::Controller()
 bool Controller::initialize() {
     // Segue a ordem do exemplo oficial OpenOrbis:
     // scePadInit -> UserService -> obter usuario -> scePadOpen.
+    gtmmLog("GTMM: calling scePadInit");
     int rc = scePadInit();
     if (rc != 0) {
         gtmmLogCode("GTMM: scePadInit failed", rc);
@@ -20,6 +21,7 @@ bool Controller::initialize() {
     OrbisUserServiceInitializeParams params = {};
     params.priority = ORBIS_KERNEL_PRIO_FIFO_LOWEST;
 
+    gtmmLog("GTMM: calling sceUserServiceInitialize");
     rc = sceUserServiceInitialize(&params);
     if (rc != 0) {
         gtmmLogCode("GTMM: sceUserServiceInitialize failed", rc);
@@ -27,6 +29,7 @@ bool Controller::initialize() {
     }
 
     int userID = -1;
+    gtmmLog("GTMM: calling sceUserServiceGetInitialUser");
     rc = sceUserServiceGetInitialUser(&userID);
     if (rc != 0) {
         gtmmLogCode("GTMM: sceUserServiceGetInitialUser failed", rc);
@@ -35,6 +38,7 @@ bool Controller::initialize() {
 
     gtmmLogCode("GTMM: initial user ID", userID);
 
+    gtmmLog("GTMM: calling scePadOpen");
     handle = scePadOpen(userID, 0, 0, nullptr);
     if (handle < 0) {
         gtmmLogCode("GTMM: scePadOpen failed", handle);
