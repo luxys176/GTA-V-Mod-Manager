@@ -85,13 +85,23 @@ bool safeArchivePath(const char* name, std::string& relative) {
     return true;
 }
 bool writeFile(const char* path, const void* data, size_t size) {
-    if (!makeParents(path)) return false;
-    FILE* f = fopen(path, "wb");
+    if (!path || !makeParents(path)) return false;
+
+    // Grava em arquivo temporario e troca por rename para evitar deixar
+    // plugins.ini ou arquivos de configuracao parcialmente escritos.
+    const std::string tempPath = std::string(path) + ".gtmm-tmp";
+    FILE* f = fopen(tempPath.c_str(), "wb");
     if (!f) return false;
+
     bool ok = size == 0 || fwrite(data, 1, size, f) == size;
     if (fflush(f) != 0) ok = false;
     if (fclose(f) != 0) ok = false;
-    return ok;
+
+    if (ok && rename(tempPath.c_str(), path) == 0)
+        return true;
+
+    unlink(tempPath.c_str());
+    return false;
 }
 bool readText(const char* path, std::string& out) {
     FILE* f = fopen(path, "rb");
@@ -160,6 +170,8 @@ InstallerStatus extractArchive() {
         !mz_zip_reader_init_mem(&zip, g_velora_zip, g_velora_zip_size, 0)) return InstallerStatus::ARCHIVE_INVALID;
     InstallerStatus result = InstallerStatus::OK;
     const mz_uint count = mz_zip_reader_get_num_files(&zip);
+    const mz_uint64 maxTotalUncompressed = 128ULL * 1024ULL * 1024ULL;
+    mz_uint64 totalUncompressed = 0;
     if (count == 0 || count > 10000) result = InstallerStatus::ARCHIVE_INVALID;
     for (mz_uint i = 0; result == InstallerStatus::OK && i < count; ++i) {
         mz_zip_archive_file_stat st;
@@ -173,7 +185,12 @@ InstallerStatus extractArchive() {
             continue;
         }
         if (st.m_uncomp_size > 32ULL * 1024ULL * 1024ULL ||
-            st.m_uncomp_size > (mz_uint64)SIZE_MAX) { result = InstallerStatus::ARCHIVE_INVALID; break; }
+            st.m_uncomp_size > (mz_uint64)SIZE_MAX ||
+            st.m_uncomp_size > maxTotalUncompressed - totalUncompressed) {
+            result = InstallerStatus::ARCHIVE_INVALID;
+            break;
+        }
+        totalUncompressed += st.m_uncomp_size;
         if (!makeParents(target)) { result = InstallerStatus::IO_ERROR; break; }
         size_t n = (size_t)st.m_uncomp_size;
         unsigned char* buffer = new (std::nothrow) unsigned char[n ? n : 1];
