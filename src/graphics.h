@@ -5,7 +5,6 @@
 #include <stdint.h>
 #include <orbis/libkernel.h>
 #include <orbis/VideoOut.h>
-#include <orbis/Sysmodule.h>
 
 struct Color
 {
