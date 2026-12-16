@@ -284,14 +284,84 @@ InstallerStatus installVelora(const std::string& titleId) {
 }
 
 InstallerStatus uninstallVelora(const std::string& titleId) {
-    if (!validTitle(titleId)) return InstallerStatus::INVALID_TITLE_ID;
-    if (!exists(kData) && !exists(kPlugin)) return InstallerStatus::NOT_INSTALLED;
-    if (!updatePluginIni(titleId, false)) return InstallerStatus::CONFIG_ERROR;
-    if (exists(kPlugin) && unlink(kPlugin) != 0) return InstallerStatus::IO_ERROR;
-    if (exists(kData) && !removeTree(kData)) return InstallerStatus::IO_ERROR;
-    if (exists(kDataBackup) && rename(kDataBackup, kData) != 0) return InstallerStatus::IO_ERROR;
-    if (exists(kPluginBackup) && rename(kPluginBackup, kPlugin) != 0) return InstallerStatus::IO_ERROR;
+    if (!validTitle(titleId))
+        return InstallerStatus::INVALID_TITLE_ID;
+
+    const char* dataQuarantine = "/data/GTAVModManager/staging/Velora.uninstall-data";
+    const char* pluginQuarantine = "/data/GTAVModManager/staging/Velora.uninstall.sprx";
+    const bool hasData = exists(kData);
+    const bool hasPlugin = exists(kPlugin);
+    const bool hasDataBackup = exists(kDataBackup);
+    const bool hasPluginBackup = exists(kPluginBackup);
+
+    // Permite recuperar os backups mesmo se uma tentativa anterior deixou
+    // os arquivos ativos ausentes.
+    if (!hasData && !hasPlugin && !hasDataBackup && !hasPluginBackup)
+        return InstallerStatus::NOT_INSTALLED;
+
+    if (!makeDir(kRoot) || !makeDir("/data/GTAVModManager/staging") ||
+        !makeDir("/data/GTAVModManager/backups"))
+        return InstallerStatus::IO_ERROR;
+
+    // Nunca sobrescreva uma quarentena deixada por uma operacao interrompida.
+    if (exists(dataQuarantine) || exists(pluginQuarantine))
+        return InstallerStatus::BACKUP_EXISTS;
+
+    const bool hadIni = exists(kIni);
+    std::string originalIni;
+    if (!readText(kIni, originalIni))
+        return InstallerStatus::CONFIG_ERROR;
+
+    bool movedData = false;
+    bool movedPlugin = false;
+    bool restoredData = false;
+    bool restoredPlugin = false;
+
+    if (hasData) {
+        if (rename(kData, dataQuarantine) != 0)
+            return InstallerStatus::IO_ERROR;
+        movedData = true;
+    }
+    if (hasPlugin) {
+        if (rename(kPlugin, pluginQuarantine) != 0) {
+            if (movedData) rename(dataQuarantine, kData);
+            return InstallerStatus::IO_ERROR;
+        }
+        movedPlugin = true;
+    }
+
+    if (hasDataBackup) {
+        if (rename(kDataBackup, kData) != 0)
+            goto rollback_uninstall;
+        restoredData = true;
+    }
+    if (hasPluginBackup) {
+        if (rename(kPluginBackup, kPlugin) != 0)
+            goto rollback_uninstall;
+        restoredPlugin = true;
+    }
+
+    if (!updatePluginIni(titleId, false))
+        goto rollback_uninstall;
+
+    // A desinstalacao ja esta confirmada; agora descarte somente os arquivos
+    // da instalacao atual, nunca os backups do usuario que foram restaurados.
+    if (movedPlugin && unlink(pluginQuarantine) != 0)
+        return InstallerStatus::IO_ERROR;
+    if (movedData && !removeTree(dataQuarantine))
+        return InstallerStatus::IO_ERROR;
     return InstallerStatus::OK;
+
+rollback_uninstall:
+    if (restoredPlugin) rename(kPlugin, kPluginBackup);
+    if (restoredData) rename(kData, kDataBackup);
+    if (movedPlugin) rename(pluginQuarantine, kPlugin);
+    if (movedData) rename(dataQuarantine, kData);
+    if (hadIni)
+        writeFile(kIni, originalIni.data(), originalIni.size());
+    else
+        unlink(kIni);
+    return InstallerStatus::IO_ERROR;
 }
 
 const char* installerStatusText(InstallerStatus status) {
