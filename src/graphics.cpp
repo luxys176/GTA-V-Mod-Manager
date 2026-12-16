@@ -4,6 +4,7 @@
 #include <stddef.h>
 
 #include "graphics.h"
+#include "diagnostics.h"
 
 // Fonte bitmap 3x5: letras A-Z e numeros 0-9.
 static const uint8_t font[36][5] =
@@ -95,20 +96,32 @@ bool Scene2D::Init(size_t memSize, int numFrameBuffers)
         0
     );
 
-    if (video < 0)
+    if (video < 0) {
+        gtmmLogCode("GTMM: sceVideoOutOpen failed", video);
         return false;
+    }
+    gtmmLogCode("GTMM: video output handle", video);
 
-    if (!initFlipQueue())
+    if (!initFlipQueue()) {
+        gtmmLog("GTMM: flip queue initialization failed");
         return false;
+    }
 
-    if (!allocateVideoMem(memSize, 0x200000))
+    if (!allocateVideoMem(memSize, 0x200000)) {
+        gtmmLog("GTMM: direct video memory allocation failed");
         return false;
+    }
 
-    if (!allocateFrameBuffers(numFrameBuffers))
+    if (!allocateFrameBuffers(numFrameBuffers)) {
+        gtmmLog("GTMM: framebuffer allocation or registration failed");
         return false;
+    }
 
-    sceVideoOutSetFlipRate(video, 0);
+    int flipRateResult = sceVideoOutSetFlipRate(video, 0);
+    if (flipRateResult < 0)
+        gtmmLogCode("GTMM: sceVideoOutSetFlipRate failed", flipRateResult);
 
+    gtmmLog("GTMM: graphics initialized");
     return true;
 }
 
@@ -116,11 +129,13 @@ bool Scene2D::initFlipQueue()
 {
     int rc = sceKernelCreateEqueue(
         &flipQueue,
-        "homebrew flip queue"
+        "GTMM flip queue"
     );
 
-    if (rc < 0)
+    if (rc < 0) {
+        gtmmLogCode("GTMM: sceKernelCreateEqueue failed", rc);
         return false;
+    }
 
     rc = sceVideoOutAddFlipEvent(
         flipQueue,
@@ -128,6 +143,8 @@ bool Scene2D::initFlipQueue()
         0
     );
 
+    if (rc < 0)
+        gtmmLogCode("GTMM: sceVideoOutAddFlipEvent failed", rc);
     return rc >= 0;
 }
 
@@ -216,6 +233,7 @@ bool Scene2D::allocateVideoMem(size_t size, int alignment)
 
     if (rc < 0)
     {
+        gtmmLogCode("GTMM: sceKernelAllocateDirectMemory failed", rc);
         directMemAllocationSize = 0;
         return false;
     }
@@ -231,6 +249,7 @@ bool Scene2D::allocateVideoMem(size_t size, int alignment)
 
     if (rc < 0)
     {
+        gtmmLogCode("GTMM: sceKernelMapDirectMemory failed", rc);
         sceKernelReleaseDirectMemory(
             directMemOff,
             directMemAllocationSize
@@ -311,7 +330,7 @@ void Scene2D::FrameWait(int frameID)
             &count,
             0
         ) != 0)
-            break;
+            sceKernelUsleep(1000);
     }
 }
 
