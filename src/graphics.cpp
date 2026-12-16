@@ -90,14 +90,8 @@ bool Scene2D::Init(size_t memSize, int numFrameBuffers)
     if (memSize < (size_t)frameBufferSize * numFrameBuffers)
         return false;
 
-    // libSceVideoOut precisa estar carregada antes de abrir a saida.
-    uint32_t moduleResult = sceSysmoduleLoadModuleInternal(
-        ORBIS_SYSMODULE_INTERNAL_VIDEO_OUT
-    );
-    if (moduleResult != 0) {
-        gtmmLogCode("GTMM: load VIDEO_OUT module failed", (int)moduleResult);
-        return false;
-    }
+    // O exemplo oficial OpenOrbis abre VideoOut diretamente; a biblioteca
+    // ja e vinculada pelo Makefile (-lSceVideoOut).
 
     video = sceVideoOutOpen(
         ORBIS_VIDEO_USER_MAIN,
@@ -365,14 +359,17 @@ void Scene2D::FrameWait(int frameID)
         if (flipStatus.flipArg == frameID)
             break;
 
-        if (sceKernelWaitEqueue(
+        int waitResult = sceKernelWaitEqueue(
             flipQueue,
             &evt,
             1,
             &count,
             0
-        ) != 0)
-            sceKernelUsleep(1000);
+        );
+        if (waitResult != 0) {
+            gtmmLogCode("GTMM: sceKernelWaitEqueue failed", waitResult);
+            break;
+        }
     }
 }
 
