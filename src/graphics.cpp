@@ -149,10 +149,12 @@ bool Scene2D::allocateFrameBuffers(int num)
     frameBufferCount = num;
     activeFrameBufferIdx = 0;
 
+    // Os pixels sao escritos pela CPU em layout linear; nao usar TILED.
+    attr = {};
     sceVideoOutSetBufferAttribute(
         &attr,
         0x80000000,
-        1,
+        0,
         0,
         width,
         height,
@@ -173,18 +175,24 @@ char* Scene2D::allocateDisplayMem(size_t size)
     if (!videoMem || !videoMemSP)
         return nullptr;
 
+    // VideoOut buffers precisam começar em enderecos alinhados a 2 MiB.
+    const uintptr_t alignment = 0x200000;
     uintptr_t start = (uintptr_t)videoMem;
     uintptr_t current = videoMemSP;
 
     if (current < start)
         return nullptr;
 
-    if (current - start + size > directMemAllocationSize)
+    uintptr_t aligned = (current + alignment - 1) & ~(alignment - 1);
+
+    if (aligned < current || aligned - start > directMemAllocationSize)
         return nullptr;
 
-    char* allocatedPtr = (char*)videoMemSP;
+    if (size > directMemAllocationSize - (aligned - start))
+        return nullptr;
 
-    videoMemSP += size;
+    char* allocatedPtr = (char*)aligned;
+    videoMemSP = aligned + size;
 
     return allocatedPtr;
 }
