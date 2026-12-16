@@ -40,9 +40,8 @@ bool makeParents(const std::string& path) {
     std::string current;
     for (size_t i = 0; i < path.size(); ++i) {
         current += path[i];
-        if (path[i] == '/') {
-            if (current.size() > 1 && !makeDir(current.c_str())) return false;
-        }
+        if (path[i] == '/' && current.size() > 1 && !makeDir(current.c_str()))
+            return false;
     }
     return true;
 }
@@ -66,7 +65,8 @@ bool validTitle(const std::string& id) {
     return id == "CUSA00419" || id == "CUSA00411";
 }
 bool safeArchivePath(const char* name, std::string& relative) {
-    if (!name || !*name || name[0] == '/' || strchr(name, '\\') || strchr(name, ':')) return false;
+    if (!name || !*name || name[0] == '/' || strchr(name, '\\') || strchr(name, ':'))
+        return false;
     std::string p(name);
     if (p == "Velora/" || p == "Velora") { relative.clear(); return true; }
     if (p.compare(0, 7, "Velora/") != 0) return false;
@@ -86,20 +86,13 @@ bool safeArchivePath(const char* name, std::string& relative) {
 }
 bool writeFile(const char* path, const void* data, size_t size) {
     if (!path || !makeParents(path)) return false;
-
-    // Grava em arquivo temporario e troca por rename para evitar deixar
-    // plugins.ini ou arquivos de configuracao parcialmente escritos.
     const std::string tempPath = std::string(path) + ".gtmm-tmp";
     FILE* f = fopen(tempPath.c_str(), "wb");
     if (!f) return false;
-
     bool ok = size == 0 || fwrite(data, 1, size, f) == size;
     if (fflush(f) != 0) ok = false;
     if (fclose(f) != 0) ok = false;
-
-    if (ok && rename(tempPath.c_str(), path) == 0)
-        return true;
-
+    if (ok && rename(tempPath.c_str(), path) == 0) return true;
     unlink(tempPath.c_str());
     return false;
 }
@@ -167,18 +160,30 @@ InstallerStatus extractArchive() {
     mz_zip_archive zip;
     mz_zip_zero_struct(&zip);
     if (!g_velora_zip_size ||
-        !mz_zip_reader_init_mem(&zip, g_velora_zip, g_velora_zip_size, 0)) return InstallerStatus::ARCHIVE_INVALID;
+        !mz_zip_reader_init_mem(&zip, g_velora_zip, g_velora_zip_size, 0))
+        return InstallerStatus::ARCHIVE_INVALID;
+
     InstallerStatus result = InstallerStatus::OK;
     const mz_uint count = mz_zip_reader_get_num_files(&zip);
     const mz_uint64 maxTotalUncompressed = 128ULL * 1024ULL * 1024ULL;
     mz_uint64 totalUncompressed = 0;
-    if (count == 0 || count > 10000) result = InstallerStatus::ARCHIVE_INVALID;
+    mz_uint extractedFiles = 0;
+    if (count == 0 || count > 10000)
+        result = InstallerStatus::ARCHIVE_INVALID;
+
     for (mz_uint i = 0; result == InstallerStatus::OK && i < count; ++i) {
         mz_zip_archive_file_stat st;
-        if (!mz_zip_reader_file_stat(&zip, i, &st)) { result = InstallerStatus::ARCHIVE_INVALID; break; }
+        if (!mz_zip_reader_file_stat(&zip, i, &st)) {
+            result = InstallerStatus::ARCHIVE_INVALID;
+            break;
+        }
         std::string relative;
-        if (!safeArchivePath(st.m_filename, relative)) { result = InstallerStatus::ARCHIVE_UNSAFE_PATH; break; }
+        if (!safeArchivePath(st.m_filename, relative)) {
+            result = InstallerStatus::ARCHIVE_UNSAFE_PATH;
+            break;
+        }
         if (relative.empty()) continue;
+
         std::string target = std::string(kStage) + "/" + relative;
         if (st.m_is_directory) {
             if (!makeParents(target + "/")) result = InstallerStatus::IO_ERROR;
@@ -191,29 +196,42 @@ InstallerStatus extractArchive() {
             break;
         }
         totalUncompressed += st.m_uncomp_size;
-        if (!makeParents(target)) { result = InstallerStatus::IO_ERROR; break; }
+        if (!makeParents(target)) {
+            result = InstallerStatus::IO_ERROR;
+            break;
+        }
+
         size_t n = (size_t)st.m_uncomp_size;
         unsigned char* buffer = new (std::nothrow) unsigned char[n ? n : 1];
-        if (!buffer) { result = InstallerStatus::IO_ERROR; break; }
+        if (!buffer) {
+            result = InstallerStatus::IO_ERROR;
+            break;
+        }
         if (!mz_zip_reader_extract_to_mem(&zip, i, buffer, n, 0))
             result = InstallerStatus::ARCHIVE_INVALID;
         else if (!writeFile(target.c_str(), buffer, n))
             result = InstallerStatus::IO_ERROR;
+        else
+            ++extractedFiles;
         delete[] buffer;
     }
+
     mz_zip_reader_end(&zip);
+    if (result == InstallerStatus::OK && extractedFiles == 0)
+        result = InstallerStatus::ARCHIVE_INVALID;
     return result;
 }
 }
 
 InstallerStatus installVelora(const std::string& titleId) {
     if (!validTitle(titleId)) return InstallerStatus::INVALID_TITLE_ID;
-    if (!g_velora_sprx_size || !g_velora_zip_size)
-        return InstallerStatus::ARCHIVE_INVALID;
+    if (!g_velora_sprx_size || !g_velora_zip_size) return InstallerStatus::ARCHIVE_INVALID;
     if (!makeDir(kRoot) || !makeDir("/data/GTAVModManager/staging") ||
         !makeDir("/data/GTAVModManager/backups") || !makeDir("/data/GoldHEN") ||
-        !makeDir("/data/GoldHEN/plugins")) return InstallerStatus::IO_ERROR;
+        !makeDir("/data/GoldHEN/plugins"))
+        return InstallerStatus::IO_ERROR;
     if (exists(kDataBackup) || exists(kPluginBackup)) return InstallerStatus::BACKUP_EXISTS;
+
     removeTree(kStage);
     if (!makeDir(kStage)) return InstallerStatus::IO_ERROR;
     InstallerStatus archiveStatus = extractArchive();
@@ -221,12 +239,14 @@ InstallerStatus installVelora(const std::string& titleId) {
         removeTree(kStage);
         return archiveStatus;
     }
+
     const char* stagedPlugin = "/data/GTAVModManager/staging/Velora.sprx";
     if (!writeFile(stagedPlugin, g_velora_sprx, g_velora_sprx_size)) {
         removeTree(kStage);
         unlink(stagedPlugin);
         return InstallerStatus::IO_ERROR;
     }
+
     bool hadData = exists(kData);
     bool hadPlugin = exists(kPlugin);
     bool hadIni = exists(kIni);
@@ -236,11 +256,17 @@ InstallerStatus installVelora(const std::string& titleId) {
         unlink(stagedPlugin);
         return InstallerStatus::CONFIG_ERROR;
     }
-    if (hadData && rename(kData, kDataBackup) != 0) { removeTree(kStage); unlink(stagedPlugin); return InstallerStatus::IO_ERROR; }
+
+    if (hadData && rename(kData, kDataBackup) != 0) {
+        removeTree(kStage); unlink(stagedPlugin);
+        return InstallerStatus::IO_ERROR;
+    }
     if (hadPlugin && rename(kPlugin, kPluginBackup) != 0) {
         if (hadData) rename(kDataBackup, kData);
-        removeTree(kStage); unlink(stagedPlugin); return InstallerStatus::IO_ERROR;
+        removeTree(kStage); unlink(stagedPlugin);
+        return InstallerStatus::IO_ERROR;
     }
+
     bool ok = rename(kStage, kData) == 0 && rename(stagedPlugin, kPlugin) == 0;
     if (ok) ok = updatePluginIni(titleId, true);
     if (!ok) {
