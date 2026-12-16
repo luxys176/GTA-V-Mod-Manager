@@ -90,6 +90,15 @@ bool Scene2D::Init(size_t memSize, int numFrameBuffers)
     if (memSize < (size_t)frameBufferSize * numFrameBuffers)
         return false;
 
+    // libSceVideoOut precisa estar carregada antes de abrir a saida.
+    uint32_t moduleResult = sceSysmoduleLoadModuleInternal(
+        ORBIS_SYSMODULE_INTERNAL_VIDEO_OUT
+    );
+    if (moduleResult != 0) {
+        gtmmLogCode("GTMM: load VIDEO_OUT module failed", (int)moduleResult);
+        return false;
+    }
+
     video = sceVideoOutOpen(
         ORBIS_VIDEO_USER_MAIN,
         ORBIS_VIDEO_OUT_BUS_MAIN,
