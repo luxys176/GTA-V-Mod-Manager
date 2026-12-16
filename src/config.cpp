@@ -71,22 +71,27 @@ bool Config::load() {
 }
 
 bool Config::save() const {
-    FILE* file = fopen(CONFIG_PATH, "w");
-
-    if (!file)
-        return false;
-
     const char* value = "UNKNOWN";
-
     if (region == GameRegion::USA)
         value = "USA";
     else if (region == GameRegion::EUR)
         value = "EUR";
 
-    bool success = fprintf(file, "%s\n", value) > 0;
+    // Nao trunque a configuracao valida se a gravacao for interrompida.
+    const char* tempPath = "/data/GTAVModManager.cfg.tmp";
+    FILE* file = fopen(tempPath, "wb");
+    if (!file)
+        return false;
 
+    bool success = fprintf(file, "%s\n", value) > 0;
+    if (fflush(file) != 0)
+        success = false;
     if (fclose(file) != 0)
         success = false;
 
-    return success;
+    if (success && rename(tempPath, CONFIG_PATH) == 0)
+        return true;
+
+    remove(tempPath);
+    return false;
 }
