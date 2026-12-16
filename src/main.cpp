@@ -8,6 +8,7 @@
 int main()
 {
     gtmmLog("GTMM: boot");
+
     Controller controller;
     UI ui;
     Renderer renderer;
@@ -20,19 +21,25 @@ int main()
     gtmmLog(saveStatus ? "GTMM: configuration loaded" : "GTMM: no valid saved configuration");
     std::string operationStatus;
 
-    if (!controller.initialize())
-    {
-        gtmmLog("GTMM: controller initialization failed");
-        return 1;
-    }
-    gtmmLog("GTMM: controller initialized");
-
+    // Inicialize e confirme a saida de video antes de depender do controle.
+    gtmmLog("GTMM: initializing renderer");
     if (!renderer.initialize())
     {
         gtmmLog("GTMM: renderer initialization failed");
         return 2;
     }
     gtmmLog("GTMM: renderer initialized");
+
+    // A tela agora pode mostrar a etapa exata que falhar.
+    gtmmLog("GTMM: initializing controller");
+    if (!controller.initialize())
+    {
+        gtmmLog("GTMM: controller initialization failed");
+        renderer.showFatalError("CONTROLLER INITIALIZATION FAILED");
+        for (;;)
+            sceKernelUsleep(100000);
+    }
+    gtmmLog("GTMM: controller initialized");
 
     gtmmLog("GTMM: entering main loop");
 
@@ -88,7 +95,6 @@ int main()
         }
         else
         {
-            // Evita consumir um nucleo inteiro quando o controle nao fornece estado.
             sceKernelUsleep(8000);
         }
 
