@@ -16,6 +16,7 @@ public:
     Renderer();
 
     bool initialize();
+    void showFatalError(const char* message);
 
     void draw(
         int selectedItem,
